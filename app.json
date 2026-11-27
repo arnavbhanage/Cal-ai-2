@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Fitness Tracker",
+    "slug": "personal-fitness-tracker",
+    "version": "0.1.0",
+    "platforms": [
+      "android"
+    ]
+  }
+}

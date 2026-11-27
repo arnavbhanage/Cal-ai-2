@@ -1,10 +1,12 @@
 # Development progress
 
-Planning and initial directory layout are ready for review. Completed implementation increments: 0 of 70.
+Completed implementation increments: 1 of 70. Increment 1 is ready for owner review and commit.
 
-Current branch at setup: `main` (unborn). Next expected branch: `feature/app-foundation`.
+Current feature branch: `feature/app-foundation`.
 
-Next up is increment 1, the minimal TypeScript Expo app. Verify a clean dependency install and Android bundle export. Native compilation and device installation follow in increment 3. See [the roadmap](ROADMAP.md) for the remaining work.
+Increment 1 bootstrapped an Android-only Expo SDK 58 app with TypeScript. A clean npm install from the lockfile, TypeScript check, Expo dependency check and Android Hermes bundle export passed on Windows with Node 24.21.0 and npm 11.19.0.
+
+Next up is increment 2, configuring the Android package ID and display name. Native compilation and device installation follow in increment 3. See [the roadmap](ROADMAP.md) for the remaining work.
 
 ## Directory layout
 
@@ -23,4 +25,4 @@ Read daily Health Connect aggregates using local day boundaries. Record missing 
 
 Gemini is optional. Confirm a free-tier project, eligible image model and credential design before enabling scans. A laptop proxy protects the key but needs the laptop online during a scan. Disclose photo processing and free-tier data use before upload. Check nutrition dataset redistribution terms before bundling data.
 
-The app name and Android package ID are open. No dependencies have been selected or installed. Device and release checks are pending.
+The provisional display name is Fitness Tracker. The final app name and Android package ID are open. Device and release checks are pending.
