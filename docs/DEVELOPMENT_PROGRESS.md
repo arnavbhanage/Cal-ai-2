@@ -1,6 +1,6 @@
 # Development progress
 
-Completed implementation increments: 3 of 70. Increment 1 is committed at `bb428dd`. Increments 2 and 3 await owner commits.
+Completed implementation increments: 4 of 70. Increment 1 is committed at `bb428dd`. Increments 2 and 3 are committed together at `1c49d9b`. Increment 4 is ready for review.
 
 Current feature branch: `feature/app-foundation`.
 
@@ -10,7 +10,11 @@ Increment 2 confirmed the display name `Fitness Tracker` and set the Android pac
 
 Increment 3 added the SDK-compatible Expo development client. The Windows Gradle build produced a debug APK for ARM64 phones and x86_64 emulators. ADB installed it on the local Android 14 emulator, launched MainActivity with Metro, and the app's Fitness Tracker heading appeared in the accessibility tree.
 
-Next up is increment 4, adding lint and TypeScript checks. See [the roadmap](ROADMAP.md) for the remaining work.
+Increment 4 added `npm run lint` and `npm run typecheck`. Both passed after a clean install. ESLint 9.39.5 is end-of-life. Expo's current React and import lint plugins declare support through ESLint 9. Revisit ESLint 10 when both plugins support it.
+
+The lockfile audit reported zero vulnerabilities after pinning minimatch 11.0.9 specifically for `@expo/fingerprint@0.22.0`. Android fingerprint generation passed. Recheck this override when upgrading Expo.
+
+Next up is increment 5, defining local calendar day boundaries and testing midnight and daylight-saving transitions. See [the roadmap](ROADMAP.md) for the remaining work.
 
 ## Directory layout
 
