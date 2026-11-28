@@ -36,6 +36,11 @@ const migrations = [
    INSERT INTO exercises(name,muscle_group,custom) SELECT 'Pull-Up','Back',0 WHERE NOT EXISTS (SELECT 1 FROM exercises WHERE name='Pull-Up' AND custom=0);
    INSERT INTO exercises(name,muscle_group,custom) SELECT 'Lunge','Legs',0 WHERE NOT EXISTS (SELECT 1 FROM exercises WHERE name='Lunge' AND custom=0);
    INSERT INTO exercises(name,muscle_group,custom) SELECT 'Biceps Curl','Arms',0 WHERE NOT EXISTS (SELECT 1 FROM exercises WHERE name='Biceps Curl' AND custom=0);`,
+  `ALTER TABLE workout_sessions ADD COLUMN template_id INTEGER REFERENCES workout_templates(id);
+   ALTER TABLE workout_sessions ADD COLUMN rest_started_at TEXT;
+   ALTER TABLE workout_sessions ADD COLUMN rest_seconds INTEGER NOT NULL DEFAULT 90;
+   CREATE UNIQUE INDEX one_active_workout ON workout_sessions((1)) WHERE finished_at IS NULL;
+   CREATE INDEX template_exercises_order ON template_exercises(template_id,position);`,
 ];
 
 export async function openDatabase() {
