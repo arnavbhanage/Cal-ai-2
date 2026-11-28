@@ -48,3 +48,11 @@ $adb = "$env:LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
 Dismiss the first-run developer menu to see Fitness Tracker. The installed APK is generated at android/app/build/outputs/apk/debug/app-debug.apk. Rebuild after adding native libraries or changing native configuration. Generated Android files are ignored by Git.
 
 The setup and reopen commands were exercised on the local API 34 emulator. Physical-phone verification remains pending.
+
+## Health Connect steps
+
+The Health Connect library requires Android 8 (API 26) or later. Rebuild the development APK after this branch because it adds a native library and the read-steps permission. Expo Go cannot load the native module.
+
+On the Android 14 phone, open **Activity → Connect Health Connect** and grant **Steps** read access. Use **Sync last 7 days** to refresh the local cache. If Google Fit is the source, make sure its data appears in Health Connect first; this app reads Health Connect rather than Google Fit directly. Android 14 may also provide on-device steps. Health Connect's aggregate total reconciles overlapping sources.
+
+Permission denial leaves manual logging available. Revoking access in Health Connect settings stops later refreshes; previously cached days remain visible. Each day shows either its Health Connect total or its manual fallback, never their sum. A day without source data is absent from history rather than a measured zero. The Activity screen shows the timestamp of the last successful cached read.

@@ -8,11 +8,23 @@
     ],
     "scheme": "fitnesstracker",
     "android": {
-      "package": "com.bhana.fitnesstracker"
+      "package": "com.bhana.fitnesstracker",
+      "permissions": [
+        "android.permission.health.READ_STEPS"
+      ]
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      "react-native-health-connect",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
+        }
+      ]
     ]
   }
 }

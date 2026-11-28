@@ -43,6 +43,9 @@ const migrations = [
    CREATE INDEX template_exercises_order ON template_exercises(template_id,position);`,
   `ALTER TABLE scheduled_workouts ADD COLUMN rescheduled_to TEXT;
    CREATE INDEX scheduled_rescheduled_to ON scheduled_workouts(rescheduled_to);`,
+  `CREATE TABLE manual_step_days (local_date TEXT PRIMARY KEY, steps INTEGER NOT NULL CHECK(steps >= 0), recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+   INSERT INTO manual_step_days(local_date,steps) SELECT local_date,steps FROM step_days WHERE source='manual';
+   DELETE FROM step_days WHERE source='manual';`,
 ];
 
 export async function openDatabase() {
