@@ -33,3 +33,13 @@ export async function deleteMealEntry(id: number) {
   const db = await openDatabase();
   await db.runAsync('DELETE FROM meal_entries WHERE id=?', id);
 }
+
+export async function updateMealEntry(id: number, entry: Omit<MealEntry, 'id'>) {
+  if (!entry.food_name.trim() || !Number.isFinite(entry.quantity) || entry.quantity <= 0) throw new Error('Invalid meal entry');
+  const db = await openDatabase();
+  await db.runAsync(
+    'UPDATE meal_entries SET local_date=?,meal=?,food_name=?,serving_label=?,quantity=?,calories=?,protein=?,carbs=?,fat=?,fiber=?,source=?,notes=? WHERE id=?',
+    entry.local_date, entry.meal, entry.food_name.trim(), entry.serving_label, entry.quantity,
+    entry.calories, entry.protein, entry.carbs, entry.fat, entry.fiber, entry.source, entry.notes, id,
+  );
+}

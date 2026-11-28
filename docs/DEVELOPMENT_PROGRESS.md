@@ -1,8 +1,8 @@
 # Development progress
 
-Completed implementation increments: 17 of 70. Foundation and UI work through increment 14 are committed. Database increments 15–17 await review and commit.
+Implementation reached increment 25 of 70. Foundation, UI, and database work through increment 21 are committed. Recipe snapshots and nutrition increments 22–25 await review and commit.
 
-Current feature branch: `feature/local-database`.
+Current feature branch: `feature/nutrition-tracker`.
 
 Increment 1 bootstrapped an Android-only Expo SDK 58 app with TypeScript. A clean npm install from the lockfile, TypeScript check, Expo dependency check and Android Hermes bundle export passed on Windows with Node 24.21.0 and npm 11.19.0.
 
@@ -24,7 +24,9 @@ Increments 8–14 added theme tokens, shared form controls, metric and data-stat
 
 Increments 15–17 add the SQLite migration runner, dated goals and preferences, and foods with nullable macros. TypeScript, lint and Expo dependency checks pass. Native database behavior still needs an Android build and device verification.
 
-Next up are increments 18–21 on this branch. The nutrition branch starts with increment 22. See [the roadmap](ROADMAP.md).
+Increments 22–25 add serving calculations, offline manual food logging, dated meal groups, and historical edit/delete. TypeScript, lint, and eight unit tests pass. Android UI and persistence verification remain pending.
+
+Next up is increment 26, managing saved foods. See [the roadmap](ROADMAP.md).
 
 ## Directory layout
 
