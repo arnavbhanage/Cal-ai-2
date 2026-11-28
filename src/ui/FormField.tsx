@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 import { theme } from './theme';
 
 type FormFieldProps = {
@@ -9,25 +9,40 @@ type FormFieldProps = {
   placeholder?: string;
   keyboardType?: KeyboardTypeOptions;
   error?: string;
+  hint?: string;
+  suffix?: string;
+  multiline?: boolean;
   secureTextEntry?: boolean;
+  editable?: boolean;
 };
 
-export function FormField({ label, value, onChangeText, placeholder, keyboardType, error, secureTextEntry }: FormFieldProps) {
+export function FormField({ label, value, onChangeText, placeholder, keyboardType, error, hint, suffix, multiline, secureTextEntry, editable = true }: FormFieldProps) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        accessibilityHint={error}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={theme.colors.muted}
-        keyboardType={keyboardType}
-        secureTextEntry={secureTextEntry}
-        style={[styles.input, error ? styles.invalid : undefined]}
-      />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <View style={[styles.inputShell, focused && styles.focused, error && styles.invalid, !editable && styles.disabled]}>
+        <TextInput
+          accessibilityLabel={label}
+          accessibilityHint={error || hint}
+          accessibilityState={{ disabled: !editable }}
+          value={value}
+          onChangeText={onChangeText}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          placeholder={placeholder}
+          placeholderTextColor={theme.colors.muted}
+          keyboardType={keyboardType}
+          secureTextEntry={secureTextEntry}
+          editable={editable}
+          multiline={multiline}
+          textAlignVertical={multiline ? 'top' : 'center'}
+          selectionColor={theme.colors.accent}
+          style={[styles.input, multiline && styles.multiline]}
+        />
+        {suffix ? <Text style={styles.suffix}>{suffix}</Text> : null}
+      </View>
+      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
   );
 }
@@ -36,34 +51,49 @@ type ActionButtonProps = {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  busy?: boolean;
+  variant?: 'primary' | 'secondary' | 'ghost';
 };
 
-export function ActionButton({ label, onPress, disabled }: ActionButtonProps) {
-  const [pressed, setPressed] = useState(false);
+export function ActionButton({ label, onPress, disabled, busy, variant = 'primary' }: ActionButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+      accessibilityState={{ disabled: disabled || busy, busy }}
+      disabled={disabled || busy}
       onPress={onPress}
-      onPressIn={() => setPressed(true)}
-      onPressOut={() => setPressed(false)}
-      style={[styles.button, pressed && styles.buttonPressed, disabled && styles.buttonDisabled]}
+      style={({ pressed }) => [
+        styles.button,
+        variant === 'secondary' && styles.secondary,
+        variant === 'ghost' && styles.ghost,
+        pressed && styles.pressed,
+        (disabled || busy) && styles.buttonDisabled,
+      ]}
     >
-      <Text style={styles.buttonText}>{label}</Text>
+      {busy ? <ActivityIndicator color={variant === 'primary' ? theme.colors.accentText : theme.colors.text} /> : null}
+      <Text style={[styles.buttonText, variant !== 'primary' && styles.alternateText]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   field: { gap: theme.spacing.sm },
-  label: { color: theme.colors.text, fontSize: 16, fontWeight: '600' },
-  input: { minHeight: 52, borderWidth: 1, borderColor: theme.colors.border, borderRadius: theme.radius.sm, color: theme.colors.text, paddingHorizontal: theme.spacing.md, fontSize: 17 },
+  label: { color: theme.colors.text, fontSize: theme.typography.size.label, lineHeight: theme.typography.lineHeight.label, fontWeight: '600' },
+  inputShell: { minHeight: theme.size.field, borderWidth: theme.border.hairline, borderColor: theme.colors.border, borderRadius: theme.radius.sm, backgroundColor: theme.colors.surface, flexDirection: 'row', alignItems: 'center' },
+  focused: { borderColor: theme.colors.accent, borderWidth: theme.border.emphasized },
   invalid: { borderColor: theme.colors.danger },
-  error: { color: theme.colors.danger, fontSize: 14 },
-  button: { minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.sm, backgroundColor: theme.colors.accent },
-  buttonPressed: { opacity: 0.8 },
-  buttonDisabled: { opacity: 0.4 },
-  buttonText: { color: theme.colors.background, fontSize: 17, fontWeight: '700' },
+  disabled: { opacity: 0.5 },
+  input: { minHeight: theme.size.field, flex: 1, color: theme.colors.text, paddingHorizontal: theme.spacing.md, fontSize: theme.typography.size.body, lineHeight: theme.typography.lineHeight.body },
+  multiline: { minHeight: 104, paddingVertical: theme.spacing.md },
+  suffix: { color: theme.colors.muted, fontSize: theme.typography.size.body, paddingRight: theme.spacing.md },
+  hint: { color: theme.colors.muted, fontSize: theme.typography.size.caption, lineHeight: theme.typography.lineHeight.caption },
+  error: { color: theme.colors.danger, fontSize: theme.typography.size.caption, lineHeight: theme.typography.lineHeight.caption },
+  button: { minHeight: theme.size.button, paddingHorizontal: theme.spacing.md, flexDirection: 'row', gap: theme.spacing.sm, alignItems: 'center', justifyContent: 'center', borderRadius: theme.radius.sm, backgroundColor: theme.colors.accent },
+  secondary: { backgroundColor: theme.colors.elevated, borderWidth: theme.border.hairline, borderColor: theme.colors.border },
+  ghost: { backgroundColor: 'transparent' },
+  pressed: { opacity: 0.78 },
+  buttonDisabled: { opacity: 0.45 },
+  buttonText: { color: theme.colors.accentText, fontSize: theme.typography.size.body, fontWeight: '700' },
+  alternateText: { color: theme.colors.text },
 });
