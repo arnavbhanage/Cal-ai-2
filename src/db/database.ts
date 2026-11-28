@@ -20,6 +20,10 @@ const migrations = [
    CREATE TABLE exercise_sets (id INTEGER PRIMARY KEY, session_id INTEGER NOT NULL REFERENCES workout_sessions(id) ON DELETE CASCADE, exercise_id INTEGER NOT NULL REFERENCES exercises(id), position INTEGER NOT NULL CHECK(position >= 0), weight REAL CHECK(weight >= 0), reps INTEGER CHECK(reps >= 0), rpe REAL CHECK(rpe BETWEEN 0 AND 10), warmup INTEGER NOT NULL DEFAULT 0 CHECK(warmup IN (0,1)), notes TEXT, UNIQUE(session_id, position));`,
   `CREATE TABLE weight_entries (local_date TEXT PRIMARY KEY, kilograms REAL NOT NULL CHECK(kilograms > 0), recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
    CREATE TABLE step_days (local_date TEXT PRIMARY KEY, steps INTEGER NOT NULL CHECK(steps >= 0), source TEXT NOT NULL CHECK(source IN ('health_connect','manual')), synced_at TEXT);`,
+  `CREATE TABLE IF NOT EXISTS notification_preferences (kind TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 0 CHECK(enabled IN (0,1)));
+   CREATE INDEX IF NOT EXISTS sessions_by_start ON workout_sessions(started_at);
+   CREATE INDEX IF NOT EXISTS scheduled_by_date ON scheduled_workouts(local_date);
+   CREATE INDEX IF NOT EXISTS sets_by_exercise ON exercise_sets(exercise_id);`,
 ];
 
 export async function openDatabase() {
@@ -35,12 +39,17 @@ async function initialize() {
   try {
     await db.execAsync('PRAGMA foreign_keys = ON');
     const version = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
-    for (let index = version?.user_version ?? 0; index < migrations.length; index += 1) {
+    if ((version?.user_version ?? 0) > migrations.length) throw new Error('Database version is newer than this app');
+    await db.execAsync('CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY)');
+    const applied = await db.getFirstAsync<{ version: number }>('SELECT MAX(version) AS version FROM schema_migrations');
+    const start = Math.max(version?.user_version ?? 0, applied?.version ?? 0);
+    for (let index = start; index < migrations.length; index += 1) {
       await db.withExclusiveTransactionAsync(async (transaction) => {
         await transaction.execAsync(migrations[index]);
-        await transaction.execAsync(`PRAGMA user_version = ${index + 1}`);
+        await transaction.runAsync('INSERT INTO schema_migrations(version) VALUES(?)', index + 1);
       });
     }
+    await db.execAsync(`PRAGMA user_version = ${migrations.length}`);
     return db;
   } catch (error) {
     await db.closeAsync();
