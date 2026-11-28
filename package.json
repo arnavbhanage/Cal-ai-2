@@ -2,7 +2,7 @@
   "name": "personal-fitness-tracker",
   "version": "0.1.0",
   "private": true,
-  "main": "index.ts",
+  "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
@@ -14,8 +14,11 @@
   "dependencies": {
     "expo": "~58.1.0",
     "expo-dev-client": "~58.0.22",
+    "expo-router": "~58.0.33",
     "react": "19.3.0",
-    "react-native": "0.88.1"
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.30.1"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",

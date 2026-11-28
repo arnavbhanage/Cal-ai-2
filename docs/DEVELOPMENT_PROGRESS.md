@@ -1,8 +1,8 @@
 # Development progress
 
-Completed implementation increments: 7 of 70. Foundation changes through increment 6 appear in commit `865cb19`. The temporary failure trigger cleanup and increment 7 await review.
+Completed implementation increments: 14 of 70. Foundation changes through increment 7 are committed. Increments 8–14 await review and commit.
 
-Current feature branch: `feature/app-foundation`.
+Current feature branch: `feature/ui-navigation`.
 
 Increment 1 bootstrapped an Android-only Expo SDK 58 app with TypeScript. A clean npm install from the lockfile, TypeScript check, Expo dependency check and Android Hermes bundle export passed on Windows with Node 24.21.0 and npm 11.19.0.
 
@@ -20,7 +20,9 @@ Increment 6 added a root error boundary. On the API 34 emulator, a temporary ren
 
 Increment 7 documented the tested Windows build and device reopening commands in ANDROID_SETUP.md.
 
-Next up are increments 8 and 9, dark theme tokens and form controls. The owner requested five increments together (5–9). Work awaits the owner switching to feature/ui-navigation under the branch workflow. See [the roadmap](ROADMAP.md).
+Increments 8–14 added theme tokens, shared form controls, metric and data-state components, five Expo Router tabs, Settings routing and local diary date selection. TypeScript, lint, dependency check and Android bundle export pass. Android 14 navigation and accessibility checks remain pending.
+
+Next up are increments 15–17 on `feature/local-database`, after the owner commits and carries these UI changes to that branch. See [the roadmap](ROADMAP.md).
 
 ## Directory layout
 

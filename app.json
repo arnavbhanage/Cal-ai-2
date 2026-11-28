@@ -6,8 +6,12 @@
     "platforms": [
       "android"
     ],
+    "scheme": "fitnesstracker",
     "android": {
       "package": "com.bhana.fitnesstracker"
-    }
+    },
+    "plugins": [
+      "expo-router"
+    ]
   }
 }
