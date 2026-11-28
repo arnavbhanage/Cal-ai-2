@@ -5,13 +5,15 @@ import { classifyDay, personalRecords, strengthProgression, workoutAdherence, wo
 import { listStrengthSets, listWorkoutDays, rescheduleWorkout, skipWorkout } from '../db/workoutAnalytics';
 import { startWorkout } from '../db/workouts';
 import { ActionButton, FormField } from '../ui/FormField';
+import { ChoiceChip } from '../ui/ChoiceChip';
+import { MetricCard } from '../ui/MetricCard';
 import { theme } from '../ui/theme';
 
 const localDate = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 export default function WorkoutInsights() {
   const router = useRouter();
-  const [month, setMonth] = useState('');
-  const [today, setToday] = useState('');
+  const [month, setMonth] = useState(() => localDate(new Date()).slice(0, 7));
+  const [today, setToday] = useState(() => localDate(new Date()));
   const [days, setDays] = useState<DayRecord[]>([]);
   const [sets, setSets] = useState<StrengthSet[]>([]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -35,14 +37,28 @@ export default function WorkoutInsights() {
   const exerciseNames = new Map(sets.map(set => [set.exercise_id, set.exercise_name]));
   const points = exerciseId === null ? [] : strengthProgression(sets, exerciseId);
   const records = exerciseId === null ? [] : personalRecords(sets, exerciseId);
+  const exerciseName = exerciseId === null ? null : exerciseNames.get(exerciseId);
+  const [year, monthNumber] = month.split('-').map(Number);
+  const firstWeekday = month ? (new Date(year, monthNumber - 1, 1).getDay() + 6) % 7 : 0;
+  const daysInMonth = month ? new Date(year, monthNumber, 0).getDate() : 0;
+  const cells = Array.from({ length: firstWeekday + daysInMonth }, (_, index) => index < firstWeekday ? null : `${month}-${String(index - firstWeekday + 1).padStart(2, '0')}`);
+  const byDate = new Map(monthDays.map(day => [day.local_date, day]));
   function moveMonth(delta: number) { const [year, value] = month.split('-').map(Number); const d = new Date(year, value - 1 + delta, 1); setMonth(localDate(d).slice(0, 7)); setSelectedDate(null); }
   return <ScrollView contentContainerStyle={styles.content}>
+    <Text style={styles.eyebrow}>TRAINING ANALYTICS</Text>
     <Text accessibilityRole="header" style={styles.title}>Workout insights</Text>
-    <Text style={styles.heading}>Calendar · {month}</Text>
-    <ActionButton label="Previous month" onPress={() => moveMonth(-1)} />
-    <ActionButton label="Next month" onPress={() => moveMonth(1)} />
+    <Text style={styles.muted}>Your schedule, consistency, and strength over time.</Text>
+    <View style={styles.grid}>
+      <View style={styles.half}><MetricCard label="This week" value={`${weekly.completed}/${weekly.scheduled}`} detail="Completed past plans" /></View>
+      <View style={styles.half}><MetricCard label="This month" value={monthSummary.rate === null ? 'No plans' : `${Math.round(monthSummary.rate * 100)}%`} detail={`${monthSummary.missed} missed · ${monthSummary.skipped} skipped`} /></View>
+    </View>
+    <Text style={styles.muted}>Completed planned workout streak: {workoutStreak(days, today)}</Text>
+    <View style={styles.monthNav}><ActionButton label="‹" variant="secondary" onPress={() => moveMonth(-1)} /><Text style={styles.heading}>{month ? new Date(year, monthNumber - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : 'Calendar'}</Text><ActionButton label="›" variant="secondary" onPress={() => moveMonth(1)} /></View>
+    <View style={styles.calendar}>
+      {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, index) => <Text key={index} style={styles.weekday}>{day}</Text>)}
+      {cells.map((date, index) => date ? <Pressable key={date} accessibilityRole="button" accessibilityLabel={`${date}, ${byDate.get(date) ? classifyDay(byDate.get(date)!, today) : 'no plan'}`} onPress={() => setSelectedDate(date)} style={[styles.day, byDate.has(date) && styles.plannedDay, date === selectedDate && styles.selectedDay]}><Text style={styles.dayNumber}>{Number(date.slice(8))}</Text><Text style={styles.dayStatus}>{byDate.has(date) ? classifyDay(byDate.get(date)!, today).slice(0, 4) : '—'}</Text></Pressable> : <View key={`blank-${index}`} style={styles.day} />)}
+    </View>
     {monthDays.length === 0 && <Text style={styles.muted}>No planned workouts this month.</Text>}
-    {monthDays.map(day => <Pressable key={day.local_date} onPress={() => setSelectedDate(day.local_date)} style={styles.row}><Text style={styles.name}>{day.local_date} · {classifyDay(day, today)}</Text><Text style={styles.muted}>{day.template_name ?? 'Rest day'}</Text></Pressable>)}
     {selected && <>
       <Text style={styles.heading}>{selected.local_date}</Text>
       <Text style={styles.muted}>{selected.template_name ?? 'Rest'} · {classifyDay(selected, today)}{selected.completed_on ? ` · completed ${selected.completed_on}` : ''}{selected.rescheduled_to ? ` · moved to ${selected.rescheduled_to}` : ''}</Text>
@@ -53,13 +69,12 @@ export default function WorkoutInsights() {
         {selected.template_id !== null && <ActionButton label="Start planned workout" onPress={() => { void act(async () => { await startWorkout(selected.template_id!, selected.id); router.replace('/(tabs)/workout'); }); }} />}
       </>}
     </>}
-    <Text style={styles.heading}>Adherence</Text>
-    <Text style={styles.muted}>This week: {weekly.completed}/{weekly.scheduled} completed · {weekly.rate === null ? 'No scheduled days' : `${Math.round(weekly.rate * 100)}%`}</Text>
-    <Text style={styles.muted}>This month: {monthSummary.completed}/{monthSummary.scheduled} completed · {monthSummary.missed} missed · {monthSummary.skipped} skipped · {monthSummary.rate === null ? 'No scheduled days' : `${Math.round(monthSummary.rate * 100)}%`}</Text>
-    <Text style={styles.muted}>Completed planned workout streak: {workoutStreak(days, today)}</Text>
+    <Text style={styles.muted}>Missed is assigned only after a scheduled day ends. Rest and future days stay separate.</Text>
     <Text style={styles.heading}>Strength progression</Text>
-    {[...exerciseNames].map(([id, name]) => <ActionButton key={id} label={name} onPress={() => setExerciseId(id)} />)}
+    {exerciseNames.size === 0 && <Text style={styles.muted}>Complete a workout with weighted sets to see strength trends.</Text>}
+    <View style={styles.choices}>{[...exerciseNames].map(([id, name]) => <ChoiceChip key={id} label={name} selected={exerciseId === id} onPress={() => setExerciseId(id)} />)}</View>
     {exerciseId !== null && <>
+      <Text style={styles.name}>{exerciseName}</Text>
       <Text style={styles.muted}>Working-set volume by day (kg × reps)</Text>
       <View style={styles.chart}>
         {points.slice(-8).map(point => <View key={point.date} style={styles.barColumn}>
@@ -67,24 +82,37 @@ export default function WorkoutInsights() {
           <Text style={styles.barLabel}>{point.date.slice(5)}</Text>
         </View>)}
       </View>
-      {points.map(point => <Text key={point.date} style={styles.muted}>{point.date} · {point.volume} kg reps · top {point.topWeight} kg · {point.topReps} reps</Text>)}
+      {points.slice(-8).map(point => <Text key={point.date} style={styles.muted}>{point.date} · {point.volume} kg reps · top {point.topWeight} kg · {point.topReps} reps</Text>)}
       <Text style={styles.heading}>Personal records</Text>
-      {records.map((record, index) => <Text key={index} style={styles.muted}>{record.date} · {record.kind} {record.value}</Text>)}
+      {records.length === 0 && <Text style={styles.muted}>No records yet.</Text>}
+      {records.slice(-8).map((record, index) => <Text key={index} style={styles.muted}>{record.date} · {record.kind} {record.value}</Text>)}
     </>}
     {!!message && <Text style={styles.error}>{message}</Text>}
   </ScrollView>;
 
 }
 const styles = StyleSheet.create({
-  content: { padding: theme.spacing.lg, gap: theme.spacing.md },
-  title: { color: theme.colors.text, fontSize: 28, fontWeight: '700' },
-  heading: { color: theme.colors.text, fontSize: 20, fontWeight: '700' },
-  row: { backgroundColor: theme.colors.surface, padding: theme.spacing.md, borderRadius: theme.radius.sm },
-  name: { color: theme.colors.text, fontSize: 17, fontWeight: '600' },
-  muted: { color: theme.colors.muted, fontSize: 15 },
-  error: { color: theme.colors.danger, fontSize: 15 },
-  chart: { height: 140, flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
+  content: { padding: theme.spacing.lg, paddingBottom: 100, gap: theme.spacing.md },
+  eyebrow: { color: theme.colors.accent, fontSize: theme.typography.size.caption, fontWeight: '700', letterSpacing: 1.5 },
+  title: { color: theme.colors.text, fontSize: theme.typography.size.title, fontWeight: '700' },
+  heading: { color: theme.colors.text, fontSize: theme.typography.size.section, fontWeight: '700' },
+  row: { backgroundColor: theme.colors.surface, padding: theme.spacing.md, borderRadius: theme.radius.sm, gap: theme.spacing.xs },
+  name: { color: theme.colors.text, fontSize: theme.typography.size.body, fontWeight: '600' },
+  muted: { color: theme.colors.muted, fontSize: theme.typography.size.label, lineHeight: theme.typography.lineHeight.label },
+  error: { color: theme.colors.danger, fontSize: theme.typography.size.label },
+  grid: { flexDirection: 'row', gap: theme.spacing.sm },
+  half: { flex: 1 },
+  monthNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  calendar: { flexDirection: 'row', flexWrap: 'wrap' },
+  weekday: { width: '14.28%', textAlign: 'center', color: theme.colors.muted, paddingVertical: theme.spacing.sm },
+  day: { width: '14.28%', height: 58, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: theme.radius.sm },
+  plannedDay: { backgroundColor: theme.colors.surface },
+  selectedDay: { borderWidth: 1.5, borderColor: theme.colors.accent },
+  dayNumber: { color: theme.colors.text, fontSize: theme.typography.size.label, fontWeight: '600' },
+  dayStatus: { color: theme.colors.muted, fontSize: theme.typography.size.caption },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
+  chart: { height: 140, flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: theme.spacing.md, backgroundColor: theme.colors.surface, borderRadius: theme.radius.md },
   barColumn: { flex: 1, alignItems: 'center' },
-  bar: { width: '80%', backgroundColor: theme.colors.text, borderRadius: 4 },
+  bar: { width: '80%', backgroundColor: theme.colors.chart.workout, borderRadius: 4 },
   barLabel: { color: theme.colors.muted, fontSize: 10 },
 });
