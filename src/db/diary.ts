@@ -24,6 +24,22 @@ export async function addMealEntry(entry: Omit<MealEntry, 'id'>) {
   return result.lastInsertRowId;
 }
 
+export async function addMealEntries(entries: Omit<MealEntry, 'id'>[]) {
+  if (entries.length === 0 || entries.some((entry) => !entry.food_name.trim() || !Number.isFinite(entry.calories) || entry.calories < 0)) {
+    throw new Error('Invalid meal entries');
+  }
+  const db = await openDatabase();
+  await db.withExclusiveTransactionAsync(async (transaction) => {
+    for (const entry of entries) {
+      await transaction.runAsync(
+        'INSERT INTO meal_entries(local_date,meal,food_name,serving_label,quantity,calories,protein,carbs,fat,fiber,source,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+        entry.local_date, entry.meal, entry.food_name.trim(), entry.serving_label, entry.quantity,
+        entry.calories, entry.protein, entry.carbs, entry.fat, entry.fiber, entry.source, entry.notes,
+      );
+    }
+  });
+}
+
 export async function mealsForDate(localDate: string) {
   const db = await openDatabase();
   return db.getAllAsync<MealEntry>('SELECT * FROM meal_entries WHERE local_date=? ORDER BY id', localDate);

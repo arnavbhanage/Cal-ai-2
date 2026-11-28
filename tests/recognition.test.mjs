@@ -12,4 +12,7 @@ test('rejects malformed food and portion responses', () => {
   assert.throws(() => parseRecognition({ foods: [{ name: '', estimatedGrams: 100 }] }));
   assert.throws(() => parseRecognition({ foods: [{ name: 'Rice', estimatedGrams: -1 }] }));
   assert.throws(() => parseRecognition({ items: [] }));
+  assert.throws(() => parseRecognition({ foods: [] }), /No foods were recognized/);
+  assert.throws(() => parseRecognition({ foods: Array(21).fill({ name: 'Rice', estimatedGrams: 100 }) }), /too many foods/);
+  assert.throws(() => parseRecognition({ foods: [{ name: 'Rice', estimatedGrams: 10001 }] }), /invalid portion/);
 });
