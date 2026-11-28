@@ -128,7 +128,7 @@ export default function FoodScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: theme.spacing.lg, gap: theme.spacing.md },
+  content: { padding: theme.spacing.lg, paddingBottom: 120, gap: theme.spacing.md },
   title: { color: theme.colors.text, fontSize: 28, fontWeight: '700' },
   date: { color: theme.colors.text, fontSize: 16 },
   row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: theme.spacing.sm },

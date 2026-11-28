@@ -131,7 +131,7 @@ export default function WorkoutScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: theme.spacing.lg, gap: theme.spacing.md },
+  content: { padding: theme.spacing.lg, paddingBottom: 120, gap: theme.spacing.md },
   title: { color: theme.colors.text, fontSize: 28, fontWeight: '700' },
   heading: { color: theme.colors.text, fontSize: 20, fontWeight: '700' },
   row: { backgroundColor: theme.colors.surface, padding: theme.spacing.md, borderRadius: theme.radius.sm },

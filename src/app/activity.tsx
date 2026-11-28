@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { ScrollView, StyleSheet, Text } from 'react-native';
-import { lastStepSync, listStepDays, recordSteps, type StepDay } from '../../db/activity';
-import { healthConnectStatus, openHealthSettings, requestStepAccess, syncRecentSteps } from '../../features/activity/healthConnect';
-import { ActionButton, FormField } from '../../ui/FormField';
-import { theme } from '../../ui/theme';
+import { lastStepSync, listStepDays, recordSteps, type StepDay } from '../db/activity';
+import { healthConnectStatus, openHealthSettings, requestStepAccess, syncRecentSteps } from '../features/activity/healthConnect';
+import { ActionButton, FormField } from '../ui/FormField';
+import { theme } from '../ui/theme';
 
 const localDate = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 
@@ -70,3 +70,4 @@ const styles = StyleSheet.create({
   row: { color: theme.colors.text, backgroundColor: theme.colors.surface, padding: theme.spacing.md, borderRadius: theme.radius.sm },
   message: { color: theme.colors.text, fontSize: 15 },
 });
+
