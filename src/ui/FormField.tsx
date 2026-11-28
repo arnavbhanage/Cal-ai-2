@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
-import { theme } from './theme';
+import type { AppTheme } from './theme';
+import { useThemedStyles } from './ThemeProvider';
 
 type FormFieldProps = {
   label: string;
@@ -17,6 +18,7 @@ type FormFieldProps = {
 };
 
 export function FormField({ label, value, onChangeText, placeholder, keyboardType, error, hint, suffix, multiline, secureTextEntry, editable = true }: FormFieldProps) {
+  const { theme, styles } = useThemedStyles(makeStyles);
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
@@ -56,6 +58,7 @@ type ActionButtonProps = {
 };
 
 export function ActionButton({ label, onPress, disabled, busy, variant = 'primary' }: ActionButtonProps) {
+  const { theme, styles } = useThemedStyles(makeStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -77,7 +80,7 @@ export function ActionButton({ label, onPress, disabled, busy, variant = 'primar
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   field: { gap: theme.spacing.sm },
   label: { color: theme.colors.text, fontSize: theme.typography.size.label, lineHeight: theme.typography.lineHeight.label, fontWeight: '600' },
   inputShell: { minHeight: theme.size.field, borderWidth: theme.border.hairline, borderColor: theme.colors.border, borderRadius: theme.radius.sm, backgroundColor: theme.colors.surface, flexDirection: 'row', alignItems: 'center' },

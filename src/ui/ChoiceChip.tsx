@@ -1,9 +1,11 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { theme } from './theme';
+import type { AppTheme } from './theme';
+import { useThemedStyles } from './ThemeProvider';
 
 type ChoiceChipProps = { label: string; selected: boolean; onPress: () => void; hint?: string };
 
 export function ChoiceChip({ label, selected, onPress, hint }: ChoiceChipProps) {
+  const { styles } = useThemedStyles(makeStyles);
   return <Pressable
     accessibilityRole="radio"
     accessibilityLabel={label}
@@ -17,7 +19,7 @@ export function ChoiceChip({ label, selected, onPress, hint }: ChoiceChipProps) 
   </Pressable>;
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   chip: { minHeight: theme.size.touch, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm, borderRadius: theme.radius.md, backgroundColor: theme.colors.surface, borderWidth: theme.border.hairline, borderColor: theme.colors.border, justifyContent: 'center', gap: theme.spacing.xs },
   selected: { backgroundColor: theme.colors.elevated, borderColor: theme.colors.accent },
   pressed: { opacity: 0.78 },

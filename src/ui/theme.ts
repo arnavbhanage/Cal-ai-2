@@ -57,5 +57,5 @@ export type AppTheme = typeof darkTheme | typeof lightTheme;
 export type ThemeMode = 'dark' | 'light';
 export const getTheme = (mode: ThemeMode): AppTheme => mode === 'light' ? lightTheme : darkTheme;
 
-// Existing screens use dark mode until theme selection is wired into Settings.
+// Legacy fallback for modules that do not render themed UI.
 export const theme = darkTheme;

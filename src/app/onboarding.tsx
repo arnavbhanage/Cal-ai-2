@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ChoiceChip } from '../ui/ChoiceChip';
 import { ActionButton, FormField } from '../ui/FormField';
-import { theme } from '../ui/theme';
+import type { AppTheme } from '../ui/theme';
+import { useThemedStyles } from '../ui/ThemeProvider';
 import { estimateCalories, type ActivityLevel, type FormulaSex, type Objective } from '../features/profile/calories';
 import { useProfile } from '../features/profile/ProfileContext';
 import { saveOnboarding } from '../db/profile';
@@ -18,6 +19,7 @@ const activities: { value: ActivityLevel; label: string; hint: string }[] = [
 ];
 
 export default function OnboardingScreen() {
+  const { styles } = useThemedStyles(makeStyles);
   const { refresh } = useProfile();
   const [step, setStep] = useState(0);
   const [name, setName] = useState('');
@@ -137,7 +139,7 @@ export default function OnboardingScreen() {
   </ScrollView>;
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   content: { flexGrow: 1, backgroundColor: theme.colors.background, paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.xxl, paddingBottom: theme.spacing.xxl, gap: theme.spacing.md },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   brand: { color: theme.colors.accent, fontSize: theme.typography.size.caption, fontWeight: '700', letterSpacing: 2 },

@@ -4,10 +4,12 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { nutritionDays, type NutritionDay } from '../db/nutritionHistory';
 import { ActionButton } from '../ui/FormField';
 import { MetricCard } from '../ui/MetricCard';
-import { theme } from '../ui/theme';
+import type { AppTheme } from '../ui/theme';
+import { useThemedStyles } from '../ui/ThemeProvider';
 
 const dateKey = (day: Date) => [day.getFullYear(), String(day.getMonth() + 1).padStart(2, '0'), String(day.getDate()).padStart(2, '0')].join('-');
 export default function NutritionHistory() {
+  const { styles } = useThemedStyles(makeStyles);
   const router = useRouter();
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [days, setDays] = useState<NutritionDay[]>([]);
@@ -50,7 +52,7 @@ export default function NutritionHistory() {
     </View>}
   </ScrollView>;
 }
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   content: { padding: theme.spacing.lg, gap: theme.spacing.md, paddingBottom: 100 },
   title: { color: theme.colors.text, fontSize: theme.typography.size.title, fontWeight: '700' },
   heading: { color: theme.colors.text, fontSize: theme.typography.size.section, fontWeight: '700' },

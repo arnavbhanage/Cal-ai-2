@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, FormField } from '../ui/FormField';
-import { theme } from '../ui/theme';
+import type { AppTheme } from '../ui/theme';
+import { useThemedStyles } from '../ui/ThemeProvider';
 import { getGeminiKey, saveGeminiKey } from '../features/scanner/credentials';
 import { selectMealPhoto, takeMealPhoto, type PreparedPhoto } from '../features/scanner/photo';
 import { recognizeMeal } from '../features/scanner/recognition';
@@ -11,6 +12,7 @@ import { localDay } from '../core/localDay';
 type FoodDraft = { name: string; grams: string; details: string; calories: string };
 
 export default function ScanScreen() {
+  const { styles } = useThemedStyles(makeStyles);
   const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
   const [key, setKey] = useState('');
   const [message, setMessage] = useState('');
@@ -135,7 +137,7 @@ export default function ScanScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   content: { padding: theme.spacing.lg, gap: theme.spacing.md },
   title: { color: theme.colors.text, fontSize: 28, fontWeight: '700' },
   body: { color: theme.colors.muted, fontSize: 16 },

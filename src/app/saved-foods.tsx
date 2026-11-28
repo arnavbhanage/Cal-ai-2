@@ -7,11 +7,13 @@ import { createFood, listSavedFoods, setFoodFavorite, type FoodServing } from '.
 import { createRecipe, listRecipes, recipePerServing, type RecipeSummary } from '../db/recipes';
 import { ActionButton, FormField } from '../ui/FormField';
 import { ChoiceChip } from '../ui/ChoiceChip';
-import { theme } from '../ui/theme';
+import type { AppTheme } from '../ui/theme';
+import { useThemedStyles } from '../ui/ThemeProvider';
 
 type Saved = FoodServing & { name: string; favorite: number };
 const meals: Meal[] = ['breakfast', 'lunch', 'dinner', 'snacks'];
 export default function SavedFoods() {
+  const { styles } = useThemedStyles(makeStyles);
   const router = useRouter();
   const { date: requestedDate } = useLocalSearchParams<{ date?: string }>();
   const today = localDay(new Date()).date;
@@ -98,7 +100,7 @@ export default function SavedFoods() {
     <ActionButton label="Back to food diary" variant="ghost" onPress={() => router.back()} />
   </ScrollView>;
 }
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   content: { padding: theme.spacing.lg, gap: theme.spacing.md, paddingBottom: 100 },
   title: { color: theme.colors.text, fontSize: theme.typography.size.title, fontWeight: '700' },
   heading: { color: theme.colors.text, fontSize: theme.typography.size.section, fontWeight: '700' },

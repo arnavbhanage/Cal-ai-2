@@ -11,13 +11,15 @@ import { ActionButton } from '../../ui/FormField';
 import { EntrySheet } from '../../ui/EntrySheet';
 import { MetricCard } from '../../ui/MetricCard';
 import { WeightChart } from '../../ui/WeightChart';
-import { theme } from '../../ui/theme';
+import type { AppTheme } from '../../ui/theme';
+import { useThemedStyles } from '../../ui/ThemeProvider';
 
 type Snapshot = Awaited<ReturnType<typeof loadDashboard>>;
 const number = (value: number) => Math.round(value).toLocaleString();
 const signedWeight = (value: number | null) => value === null ? 'No comparison yet' : `${value > 0 ? '+' : ''}${value.toFixed(1)} kg`;
 
 export default function DashboardScreen() {
+  const { theme, styles } = useThemedStyles(makeStyles);
   const router = useRouter();
   const { profile, refresh: refreshProfile } = useProfile();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -117,7 +119,7 @@ export default function DashboardScreen() {
   </ScrollView>;
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   content: { padding: theme.spacing.lg, paddingTop: theme.spacing.xl, paddingBottom: 130, gap: theme.spacing.lg },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   eyebrow: { color: theme.colors.accent, fontSize: theme.typography.size.caption, fontWeight: '700', letterSpacing: 1.5 },

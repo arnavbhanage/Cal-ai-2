@@ -8,11 +8,13 @@ import { localDay } from '../../core/localDay';
 import { scaleServing } from '../../features/nutrition/serving';
 import { ActionButton, FormField } from '../../ui/FormField';
 import { ChoiceChip } from '../../ui/ChoiceChip';
-import { theme } from '../../ui/theme';
+import type { AppTheme } from '../../ui/theme';
+import { useThemedStyles } from '../../ui/ThemeProvider';
 
 const meals: Meal[] = ['breakfast', 'lunch', 'dinner', 'snacks'];
 
 export default function FoodScreen() {
+  const { styles } = useThemedStyles(makeStyles);
   const router = useRouter();
   const { entry, date: requestedDate } = useLocalSearchParams<{ entry?: string; date?: string }>();
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -196,7 +198,7 @@ export default function FoodScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   content: { padding: theme.spacing.lg, paddingBottom: 120, gap: theme.spacing.md },
   eyebrow: { color: theme.colors.accent, fontSize: theme.typography.size.caption, fontWeight: '700', letterSpacing: 1.5 },
   title: { color: theme.colors.text, fontSize: theme.typography.size.title, fontWeight: '700' },

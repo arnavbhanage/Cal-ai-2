@@ -1,7 +1,8 @@
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View, type KeyboardTypeOptions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionButton, FormField } from './FormField';
-import { theme } from './theme';
+import type { AppTheme } from './theme';
+import { useThemedStyles } from './ThemeProvider';
 
 type EntrySheetProps = {
   visible: boolean;
@@ -19,6 +20,7 @@ type EntrySheetProps = {
 };
 
 export function EntrySheet({ visible, title, label, value, onChangeText, onClose, onSave, keyboardType, suffix, hint, error, busy }: EntrySheetProps) {
+  const { theme, styles } = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
     <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -36,7 +38,7 @@ export function EntrySheet({ visible, title, label, value, onChangeText, onClose
   </Modal>;
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end' },
   scrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.56)' },
   sheet: { backgroundColor: theme.colors.surface, borderTopLeftRadius: theme.radius.lg, borderTopRightRadius: theme.radius.lg, borderColor: theme.colors.border, borderWidth: theme.border.hairline, padding: theme.spacing.lg, gap: theme.spacing.lg },

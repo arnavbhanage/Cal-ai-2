@@ -5,11 +5,13 @@ import { localDay } from '../core/localDay';
 import { loadWeeklyReport } from '../db/weeklyReport';
 import { weeklySummary } from '../features/activity/weeklySummary';
 import { MetricCard } from '../ui/MetricCard';
-import { theme } from '../ui/theme';
+import type { AppTheme } from '../ui/theme';
+import { useThemedStyles } from '../ui/ThemeProvider';
 
 type Report = ReturnType<typeof weeklySummary>;
 const value = (number: number | null, suffix = '') => number === null ? 'No data' : `${Math.round(number).toLocaleString()}${suffix}`;
 export default function WeeklyReport() {
+  const { styles } = useThemedStyles(makeStyles);
   const [report, setReport] = useState<Report | null>(null);
   const [range, setRange] = useState('');
   const [error, setError] = useState('');
@@ -55,7 +57,7 @@ export default function WeeklyReport() {
     </>}
   </ScrollView>;
 }
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   content: { padding: theme.spacing.lg, gap: theme.spacing.md, paddingBottom: 100 },
   title: { color: theme.colors.text, fontSize: theme.typography.size.title, fontWeight: '700' },
   heading: { color: theme.colors.text, fontSize: theme.typography.size.section, fontWeight: '700' },

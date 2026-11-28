@@ -9,7 +9,8 @@ import { completeWorkout, createWorkoutTemplate, getActiveSession, getRoutineExe
 import { ActionButton, FormField } from '../../ui/FormField';
 import { ChoiceChip } from '../../ui/ChoiceChip';
 import { MetricCard } from '../../ui/MetricCard';
-import { theme } from '../../ui/theme';
+import type { AppTheme } from '../../ui/theme';
+import { useThemedStyles } from '../../ui/ThemeProvider';
 
 const today = () => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); };
 const numberOrNull = (value: string) => value.trim() ? Number(value) : null;
@@ -17,6 +18,7 @@ const elapsed = (start: string, now: number) => Math.max(0, Math.floor((now - Da
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 export default function WorkoutScreen() {
+  const { styles } = useThemedStyles(makeStyles);
   const router = useRouter();
   const [section, setSection] = useState<'Today' | 'Routines' | 'Plan' | 'History'>('Today');
   const [busy, setBusy] = useState(false);
@@ -210,7 +212,7 @@ export default function WorkoutScreen() {
   </ScrollView>;
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   content: { padding: theme.spacing.lg, paddingBottom: 120, gap: theme.spacing.md },
   eyebrow: { color: theme.colors.accent, fontSize: theme.typography.size.caption, fontWeight: '700', letterSpacing: 1.5 },
   title: { color: theme.colors.text, fontSize: theme.typography.size.title, fontWeight: '700' },

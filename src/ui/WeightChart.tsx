@@ -3,7 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 import { rollingWeight } from '../features/dashboard/summary';
 import type { WeightPoint } from '../db/dashboard';
-import { theme } from './theme';
+import type { AppTheme } from './theme';
+import { useThemedStyles } from './ThemeProvider';
 
 type Props = { points: WeightPoint[]; startingWeight: number; targetWeight: number | null };
 const WIDTH = 320;
@@ -11,6 +12,7 @@ const HEIGHT = 150;
 const PAD = 16;
 
 export function WeightChart({ points, startingWeight, targetWeight }: Props) {
+  const { theme, styles } = useThemedStyles(makeStyles);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const data = rollingWeight(points);
   if (!data.length) return <Text style={styles.muted}>Log a weight to see your trend.</Text>;
@@ -38,7 +40,7 @@ export function WeightChart({ points, startingWeight, targetWeight }: Props) {
   </View>;
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   container: { gap: theme.spacing.sm },
   axis: { flexDirection: 'row', justifyContent: 'space-between' },
   muted: { color: theme.colors.muted, fontSize: theme.typography.size.caption },

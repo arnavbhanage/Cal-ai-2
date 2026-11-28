@@ -4,20 +4,23 @@ import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { Dumbbell, LayoutDashboard, UtensilsCrossed } from 'lucide-react-native';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { theme } from './theme';
+import type { AppTheme } from './theme';
+import { useTheme, useThemedStyles } from './ThemeProvider';
 
 const labels: Record<string, string> = { workout: 'Workout', index: 'Dashboard', food: 'Food' };
 const icons = { workout: Dumbbell, index: LayoutDashboard, food: UtensilsCrossed };
 
 export function FloatingTabBar({ state, navigateToTab, insets }: BottomTabBarProps) {
+  const { theme, styles } = useThemedStyles(makeStyles);
+  const { mode } = useTheme();
   const [width, setWidth] = useState(0);
   const [position] = useState(() => new Animated.Value(state.index));
   useEffect(() => {
     Animated.timing(position, { toValue: state.index, duration: theme.motion.normal, useNativeDriver: true }).start();
-  }, [position, state.index]);
+  }, [position, state.index, theme.motion.normal]);
   const slot = width / Math.max(state.routes.length, 1);
   return <View style={[styles.outer, { bottom: Math.max(insets.bottom, theme.spacing.sm) }]}>
-    <BlurView intensity={45} tint="dark" blurMethod="dimezisBlurViewSdk31Plus" style={styles.glass}>
+    <BlurView intensity={45} tint={mode} blurMethod="dimezisBlurViewSdk31Plus" style={styles.glass}>
       <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={styles.inner}>
         {width > 0 && <Animated.View pointerEvents="none" style={[styles.indicator, { width: slot - theme.spacing.sm, transform: [{ translateX: Animated.multiply(position, slot) }] }]} />}
         {state.routes.map((route, index) => {
@@ -42,7 +45,7 @@ export function FloatingTabBar({ state, navigateToTab, insets }: BottomTabBarPro
   </View>;
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   outer: { position: 'absolute', left: theme.spacing.lg, right: theme.spacing.lg, height: theme.size.floatingBar, borderRadius: theme.radius.pill, overflow: 'hidden', borderWidth: theme.border.hairline, borderColor: theme.colors.border, backgroundColor: theme.colors.glass, ...theme.shadow.floating },
   glass: { flex: 1 },
   inner: { flex: 1, flexDirection: 'row', padding: theme.spacing.xs },

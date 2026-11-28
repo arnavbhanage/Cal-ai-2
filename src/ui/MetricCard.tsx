@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { theme } from './theme';
+import type { AppTheme } from './theme';
+import { useThemedStyles } from './ThemeProvider';
 
 type MetricCardProps = {
   label: string;
@@ -11,6 +12,7 @@ type MetricCardProps = {
 };
 
 export function MetricCard({ label, value, detail, goal, current, onPress }: MetricCardProps) {
+  const { styles } = useThemedStyles(makeStyles);
   const progress = goal !== undefined && goal > 0 && current !== undefined && Number.isFinite(current)
     ? Math.max(0, Math.min(current / goal, 1))
     : null;
@@ -30,7 +32,7 @@ export function MetricCard({ label, value, detail, goal, current, onPress }: Met
   return <View style={styles.card}>{content}</View>;
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   card: { minHeight: 112, padding: theme.spacing.lg, borderRadius: theme.radius.md, backgroundColor: theme.colors.surface, borderWidth: theme.border.hairline, borderColor: theme.colors.border, gap: theme.spacing.xs },
   pressed: { opacity: 0.8 },
   label: { color: theme.colors.muted, fontSize: theme.typography.size.label, lineHeight: theme.typography.lineHeight.label, fontWeight: '600' },

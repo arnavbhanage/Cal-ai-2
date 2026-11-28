@@ -3,12 +3,18 @@ import { useFocusEffect, Link } from 'expo-router';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ChoiceChip } from '../ui/ChoiceChip';
 import { ActionButton, FormField } from '../ui/FormField';
-import { theme } from '../ui/theme';
+import type { AppTheme } from '../ui/theme';
+import { useTheme, useThemedStyles } from '../ui/ThemeProvider';
 import { useProfile } from '../features/profile/ProfileContext';
 import { getCurrentWeight, resetProfile, updateProfile } from '../db/profile';
+import { getGoal, setGoal } from '../db/goals';
+import { localDay } from '../core/localDay';
 import type { ActivityLevel, FormulaSex, Objective } from '../features/profile/calories';
+import appConfig from '../../app.json';
 
 export default function SettingsScreen() {
+  const { styles } = useThemedStyles(makeStyles);
+  const { mode, setMode } = useTheme();
   const { profile, refresh } = useProfile();
   const [name, setName] = useState(profile?.name ?? '');
   const [age, setAge] = useState(profile?.age.toString() ?? '');
@@ -22,12 +28,25 @@ export default function SettingsScreen() {
   const [targetWeight, setTargetWeight] = useState(profile?.target_weight_kg?.toString() ?? '');
   const [calorieTarget, setCalorieTarget] = useState(profile?.calorie_target.toString() ?? '');
   const [stepGoal, setStepGoal] = useState(profile?.step_goal.toString() ?? '');
+  const [proteinGoal, setProteinGoal] = useState('');
+  const [carbGoal, setCarbGoal] = useState('');
+  const [fatGoal, setFatGoal] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   useFocusEffect(useCallback(() => { void getCurrentWeight().then(value => { if (value !== null) setWeight(String(value)); }); }, []));
+  useFocusEffect(useCallback(() => {
+    const date = localDay(new Date()).date;
+    void Promise.all([getGoal('protein', date), getGoal('carbs', date), getGoal('fat', date)]).then(([protein, carbs, fat]) => {
+      setProteinGoal(protein?.amount.toString() ?? ''); setCarbGoal(carbs?.amount.toString() ?? ''); setFatGoal(fat?.amount.toString() ?? '');
+    }).catch(cause => setMessage(cause instanceof Error ? cause.message : 'Could not load macro goals'));
+  }, []));
 
   async function save() {
     if (busy) return;
+    const macros = [proteinGoal, carbGoal, fatGoal];
+    if (macros.some(value => value.trim() && (!Number.isSafeInteger(Number(value)) || Number(value) < 1 || Number(value) > 1000))) {
+      setMessage('Macro targets must be whole numbers from 1 to 1,000 g'); return;
+    }
     setBusy(true); setMessage('');
     try {
       await updateProfile({
@@ -36,6 +55,10 @@ export default function SettingsScreen() {
         targetWeightKg: targetWeight.trim() ? Number(targetWeight) : null,
         calorieTarget: Number(calorieTarget), stepGoal: Number(stepGoal),
       }, Number(startingWeight));
+      const date = localDay(new Date()).date;
+      for (const [kind, value] of [['protein', proteinGoal], ['carbs', carbGoal], ['fat', fatGoal]] as const) {
+        if (value.trim()) await setGoal(kind, Number(value), date);
+      }
       await refresh(); setMessage('Profile and goals saved');
     } catch (cause) { setMessage(cause instanceof Error ? cause.message : 'Could not save profile'); }
     finally { setBusy(false); }
@@ -49,6 +72,8 @@ export default function SettingsScreen() {
   return <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
     <Text accessibilityRole="header" style={styles.title}>Your profile</Text>
     <Text style={styles.muted}>Changes to calorie and step goals begin today; earlier dated goals remain in history.</Text>
+    <Text style={styles.heading}>Appearance</Text>
+    <View style={styles.choices}>{(['dark', 'light'] as const).map(value => <ChoiceChip key={value} label={value === 'dark' ? 'Dark' : 'Light'} selected={mode === value} onPress={() => { void setMode(value).catch(cause => setMessage(cause instanceof Error ? cause.message : 'Could not save theme')); }} />)}</View>
     <FormField label="Name" value={name} onChangeText={setName} />
     <FormField label="Age" value={age} onChangeText={setAge} keyboardType="numeric" suffix="years" />
     <FormField label="Height" value={height} onChangeText={setHeight} keyboardType="decimal-pad" suffix="cm" />
@@ -64,19 +89,27 @@ export default function SettingsScreen() {
     <FormField label="Target weight (optional)" value={targetWeight} onChangeText={setTargetWeight} keyboardType="decimal-pad" suffix="kg" />
     <FormField label="Daily calorie target" value={calorieTarget} onChangeText={setCalorieTarget} keyboardType="numeric" suffix="kcal" />
     <FormField label="Daily step goal" value={stepGoal} onChangeText={setStepGoal} keyboardType="numeric" suffix="steps" />
+    <Text style={styles.heading}>Daily macro targets</Text>
+    <Text style={styles.muted}>Optional. Leave blank to keep an existing target unchanged.</Text>
+    <FormField label="Protein target" value={proteinGoal} onChangeText={setProteinGoal} keyboardType="numeric" suffix="g" />
+    <FormField label="Carb target" value={carbGoal} onChangeText={setCarbGoal} keyboardType="numeric" suffix="g" />
+    <FormField label="Fat target" value={fatGoal} onChangeText={setFatGoal} keyboardType="numeric" suffix="g" />
     <ActionButton label="Save profile" onPress={() => { void save(); }} busy={busy} />
-    <View style={styles.section}><Text style={styles.heading}>Connections</Text><Link href="/activity" style={styles.link}>Health Connect permissions and steps</Link></View>
+    <View style={styles.section}><Text style={styles.heading}>Connections & training</Text><Link href="/activity" style={styles.link}>Health Connect permissions and steps</Link><Link href="/scan" style={styles.link}>Gemini key and food scanner</Link><Link href="/(tabs)/workout" style={styles.link}>Workout schedule</Link></View>
+    <View style={styles.section}><Text style={styles.heading}>Privacy</Text><Text style={styles.muted}>Your profile, meals, workouts, weight, and cached steps are stored on this device. Food photos are sent to Gemini only when you choose Analyze. Barcode lookup contacts Open Food Facts. You can revoke step access in Health Connect settings.</Text></View>
+    <Text style={styles.muted}>Fitness Tracker · version {appConfig.expo.version}</Text>
     <ActionButton label="Restart onboarding" variant="secondary" onPress={confirmReset} />
     {!!message && <Text accessibilityRole="alert" style={styles.message}>{message}</Text>}
   </ScrollView>;
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   content: { padding: theme.spacing.lg, paddingBottom: theme.spacing.xxl, gap: theme.spacing.md },
   title: { color: theme.colors.text, fontSize: theme.typography.size.title, fontWeight: '700' },
   heading: { color: theme.colors.text, fontSize: theme.typography.size.section, fontWeight: '700' },
   muted: { color: theme.colors.muted, fontSize: theme.typography.size.body, lineHeight: theme.typography.lineHeight.body },
   section: { gap: theme.spacing.sm, paddingVertical: theme.spacing.md },
+  choices: { flexDirection: 'row', gap: theme.spacing.sm },
   link: { color: theme.colors.accent, fontSize: theme.typography.size.body, paddingVertical: theme.spacing.sm },
   message: { color: theme.colors.text, fontSize: theme.typography.size.body },
 });

@@ -2,13 +2,15 @@ import { useRef, useState } from 'react';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, FormField } from '../ui/FormField';
-import { theme } from '../ui/theme';
+import type { AppTheme } from '../ui/theme';
+import { useThemedStyles } from '../ui/ThemeProvider';
 import { lookupProduct, type PackagedProduct } from '../features/barcode/product';
 import { cachedProduct, cacheProduct } from '../db/barcodes';
 import { addMealEntry } from '../db/diary';
 import { localDay } from '../core/localDay';
 
 export default function BarcodeScreen() {
+  const { styles } = useThemedStyles(makeStyles);
   const [permission, requestPermission] = useCameraPermissions();
   const [scanning, setScanning] = useState(false);
   const [product, setProduct] = useState<PackagedProduct | null>(null);
@@ -90,7 +92,7 @@ export default function BarcodeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   content: { padding: theme.spacing.lg, gap: theme.spacing.md },
   title: { color: theme.colors.text, fontSize: 28, fontWeight: '700' },
   camera: { height: 350, borderRadius: theme.radius.md, overflow: 'hidden' },

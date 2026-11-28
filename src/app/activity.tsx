@@ -7,11 +7,13 @@ import { stepTrends } from '../features/activity/stepTrends';
 import { ActionButton, FormField } from '../ui/FormField';
 import { ChoiceChip } from '../ui/ChoiceChip';
 import { MetricCard } from '../ui/MetricCard';
-import { theme } from '../ui/theme';
+import type { AppTheme } from '../ui/theme';
+import { useThemedStyles } from '../ui/ThemeProvider';
 
 const localDate = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 
 export default function ActivityScreen() {
+  const { styles } = useThemedStyles(makeStyles);
   const [days, setDays] = useState<StepDay[]>([]);
   const [today, setToday] = useState('');
   const [range, setRange] = useState<7 | 30>(7);
@@ -98,7 +100,7 @@ export default function ActivityScreen() {
   </ScrollView>;
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   content: { padding: theme.spacing.lg, gap: theme.spacing.md },
   title: { color: theme.colors.text, fontSize: theme.typography.size.title, fontWeight: '700' },
   heading: { color: theme.colors.text, fontSize: theme.typography.size.section, fontWeight: '700' },

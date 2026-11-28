@@ -10,7 +10,8 @@ import { ActionButton, FormField } from '../ui/FormField';
 import { ChoiceChip } from '../ui/ChoiceChip';
 import { MetricCard } from '../ui/MetricCard';
 import { WeightChart } from '../ui/WeightChart';
-import { theme } from '../ui/theme';
+import type { AppTheme } from '../ui/theme';
+import { useThemedStyles } from '../ui/ThemeProvider';
 
 type Range = 7 | 30 | 90 | 'all';
 const validDate = (value: string) => {
@@ -21,6 +22,7 @@ const validDate = (value: string) => {
 const change = (value: number | null) => value === null ? 'No comparison' : `${value > 0 ? '+' : ''}${value.toFixed(1)} kg`;
 
 export default function ProgressScreen() {
+  const { styles } = useThemedStyles(makeStyles);
   const { profile } = useProfile();
   const [points, setPoints] = useState<WeightPoint[]>([]);
   const [today, setToday] = useState('');
@@ -88,7 +90,7 @@ export default function ProgressScreen() {
     {!!message && <Text accessibilityRole="alert" style={styles.message}>{message}</Text>}
   </ScrollView>;
 }
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   content: { padding: theme.spacing.lg, paddingBottom: 100, gap: theme.spacing.md },
   title: { color: theme.colors.text, fontSize: theme.typography.size.title, fontWeight: '700' },
   heading: { color: theme.colors.text, fontSize: theme.typography.size.section, fontWeight: '700' },

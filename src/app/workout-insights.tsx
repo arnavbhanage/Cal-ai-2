@@ -7,10 +7,12 @@ import { startWorkout } from '../db/workouts';
 import { ActionButton, FormField } from '../ui/FormField';
 import { ChoiceChip } from '../ui/ChoiceChip';
 import { MetricCard } from '../ui/MetricCard';
-import { theme } from '../ui/theme';
+import type { AppTheme } from '../ui/theme';
+import { useThemedStyles } from '../ui/ThemeProvider';
 
 const localDate = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 export default function WorkoutInsights() {
+  const { styles } = useThemedStyles(makeStyles);
   const router = useRouter();
   const [month, setMonth] = useState(() => localDate(new Date()).slice(0, 7));
   const [today, setToday] = useState(() => localDate(new Date()));
@@ -91,7 +93,7 @@ export default function WorkoutInsights() {
   </ScrollView>;
 
 }
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) => StyleSheet.create({
   content: { padding: theme.spacing.lg, paddingBottom: 100, gap: theme.spacing.md },
   eyebrow: { color: theme.colors.accent, fontSize: theme.typography.size.caption, fontWeight: '700', letterSpacing: 1.5 },
   title: { color: theme.colors.text, fontSize: theme.typography.size.title, fontWeight: '700' },

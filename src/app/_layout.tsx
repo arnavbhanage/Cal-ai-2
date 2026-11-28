@@ -2,17 +2,18 @@ import { Stack } from 'expo-router';
 import { View, ActivityIndicator, Text } from 'react-native';
 import { AppErrorBoundary } from '../core/AppErrorBoundary';
 import { ProfileProvider, useProfile } from '../features/profile/ProfileContext';
-import { theme } from '../ui/theme';
+import { ThemeProvider, useTheme } from '../ui/ThemeProvider';
 
 export default function RootLayout() {
   return (
     <AppErrorBoundary>
-      <ProfileProvider><ProfileRoutes /></ProfileProvider>
+      <ThemeProvider><ProfileProvider><ProfileRoutes /></ProfileProvider></ThemeProvider>
     </AppErrorBoundary>
   );
 }
 
 function ProfileRoutes() {
+  const { theme } = useTheme();
   const { status, error, refresh } = useProfile();
   return <>
     <Stack screenOptions={{ headerStyle: { backgroundColor: theme.colors.background }, headerTintColor: theme.colors.text, contentStyle: { backgroundColor: theme.colors.background } }}>
