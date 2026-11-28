@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Button, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { AppErrorBoundary } from './src/core/AppErrorBoundary';
 
 export default function App() {
@@ -7,12 +6,9 @@ export default function App() {
 }
 
 function HomeScreen() {
-  const [simulateFailure, setSimulateFailure] = useState(false);
-  if (simulateFailure) throw new Error('Temporary emulator recovery check');
   return (
     <View style={styles.screen}>
       <Text accessibilityRole="header" style={styles.title}>Fitness Tracker</Text>
-      <Button title="Simulate failure" onPress={() => setSimulateFailure(true)} />
     </View>
   );
 }

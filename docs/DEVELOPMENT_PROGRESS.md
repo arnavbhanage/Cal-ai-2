@@ -1,6 +1,6 @@
 # Development progress
 
-Completed implementation increments: 4 of 70. Increment 1 is committed at `bb428dd`. Increments 2 and 3 are committed together at `1c49d9b`. Increment 4 is ready for review.
+Completed implementation increments: 7 of 70. Foundation changes through increment 6 appear in commit `865cb19`. The temporary failure trigger cleanup and increment 7 await review.
 
 Current feature branch: `feature/app-foundation`.
 
@@ -14,7 +14,13 @@ Increment 4 added `npm run lint` and `npm run typecheck`. Both passed after a cl
 
 The lockfile audit reported zero vulnerabilities after pinning minimatch 11.0.9 specifically for `@expo/fingerprint@0.22.0`. Android fingerprint generation passed. Recheck this override when upgrading Expo.
 
-Next up is increment 5, defining local calendar day boundaries and testing midnight and daylight-saving transitions. See [the roadmap](ROADMAP.md) for the remaining work.
+Increment 5 added local day intervals with six passing fixtures covering midnight, year rollover, clock changes and invalid dates. Node emits a module-format detection warning for the TypeScript test import.
+
+Increment 6 added a root error boundary. On the API 34 emulator, a temporary render failure displayed the recovery screen and Try again restored Home. The temporary failure button has been removed.
+
+Increment 7 documented the tested Windows build and device reopening commands in ANDROID_SETUP.md.
+
+Next up are increments 8 and 9, dark theme tokens and form controls. The owner requested five increments together (5–9). Work awaits the owner switching to feature/ui-navigation under the branch workflow. See [the roadmap](ROADMAP.md).
 
 ## Directory layout
 
