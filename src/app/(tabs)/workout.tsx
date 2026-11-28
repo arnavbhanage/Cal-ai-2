@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import { createExercise, searchExercises, type Exercise } from '../../db/exercises';
 import { completeWorkout, createWorkoutTemplate, getActiveSession, getRoutineExercises, listSchedule, listSessionSets, listWorkoutHistory, listWorkoutTemplates, previousSet, renameWorkoutTemplate, saveRoutineExercises, saveSet, scheduleWeekday, scheduleWorkout, setRestTimer, startWorkout, type ExerciseSet, type WorkoutSchedule, type WorkoutSession, type WorkoutTemplate } from '../../db/workouts';
@@ -12,6 +12,7 @@ const elapsed = (start: string, now: number) => Math.max(0, Math.floor((now - Da
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 export default function WorkoutScreen() {
+  const router = useRouter();
   const [query, setQuery] = useState('');
   const [name, setName] = useState('');
   const [muscle, setMuscle] = useState('');
@@ -81,6 +82,7 @@ export default function WorkoutScreen() {
   async function showHistory(id: number) { setHistoryId(id); setHistorySets(await listSessionSets(id)); }
   return <ScrollView contentContainerStyle={styles.content}>
     <Text accessibilityRole="header" style={styles.title}>Workouts</Text>
+    <ActionButton label="Calendar and strength insights" onPress={() => router.push('/workout-insights')} />
     {session && <>
       <Text style={styles.heading}>Active: {session.template_name ?? 'Workout'}</Text>
       <Text style={styles.muted}>Elapsed {clock(elapsed(session.started_at, now))}</Text>

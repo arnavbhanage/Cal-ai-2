@@ -41,6 +41,8 @@ const migrations = [
    ALTER TABLE workout_sessions ADD COLUMN rest_seconds INTEGER NOT NULL DEFAULT 90;
    CREATE UNIQUE INDEX one_active_workout ON workout_sessions((1)) WHERE finished_at IS NULL;
    CREATE INDEX template_exercises_order ON template_exercises(template_id,position);`,
+  `ALTER TABLE scheduled_workouts ADD COLUMN rescheduled_to TEXT;
+   CREATE INDEX scheduled_rescheduled_to ON scheduled_workouts(rescheduled_to);`,
 ];
 
 export async function openDatabase() {
