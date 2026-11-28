@@ -1,11 +1,15 @@
 import { openDatabase } from './database';
 
-export type StepDay = { local_date: string; steps: number; source: 'manual' | 'health_connect'; synced_at: string | null };
+export type StepDay = { local_date: string; steps: number; source: 'manual' | 'health_connect'; synced_at: string | null; goal: number | null };
 
 export async function recordWeight(localDate: string, kilograms: number) {
   if (!Number.isFinite(kilograms) || kilograms <= 0) throw new Error('Invalid weight');
   const db = await openDatabase();
   await db.runAsync('INSERT INTO weight_entries(local_date,kilograms) VALUES(?,?) ON CONFLICT(local_date) DO UPDATE SET kilograms=excluded.kilograms, recorded_at=CURRENT_TIMESTAMP', localDate, kilograms);
+}
+export async function deleteWeight(localDate: string) {
+  const db = await openDatabase();
+  await db.runAsync('DELETE FROM weight_entries WHERE local_date=?', localDate);
 }
 
 export async function recordSteps(localDate: string, steps: number, source: 'manual' | 'health_connect', syncedAt?: string) {
@@ -26,7 +30,8 @@ export async function listStepDays(from: string, to: string) {
   return db.getAllAsync<StepDay>(
     `SELECT dates.local_date,COALESCE(h.steps,m.steps) AS steps,
       CASE WHEN h.local_date IS NOT NULL THEN 'health_connect' ELSE 'manual' END AS source,
-      h.synced_at
+      h.synced_at,
+      (SELECT amount FROM goals WHERE kind='steps' AND effective_date<=dates.local_date ORDER BY effective_date DESC LIMIT 1) AS goal
      FROM (SELECT local_date FROM step_days UNION SELECT local_date FROM manual_step_days) dates
      LEFT JOIN step_days h ON h.local_date=dates.local_date
      LEFT JOIN manual_step_days m ON m.local_date=dates.local_date

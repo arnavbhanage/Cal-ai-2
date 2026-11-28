@@ -1,6 +1,6 @@
-import { useCallback, useState } from 'react';
-import { Link, useFocusEffect } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { Link, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { addMealEntry, deleteMealEntry, mealsForDate, updateMealEntry, type Meal, type MealEntry } from '../../db/diary';
 import { localDay } from '../../core/localDay';
 import { scaleServing } from '../../features/nutrition/serving';
@@ -10,6 +10,8 @@ import { theme } from '../../ui/theme';
 const meals: Meal[] = ['breakfast', 'lunch', 'dinner', 'snacks'];
 
 export default function FoodScreen() {
+  const { entry } = useLocalSearchParams<{ entry?: string }>();
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [day, setDay] = useState(new Date());
   const [entries, setEntries] = useState<MealEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +35,11 @@ export default function FoodScreen() {
   }, [date]);
 
   useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
+  useFocusEffect(useCallback(() => {
+    if (entry !== 'manual') return;
+    const timer = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 150);
+    return () => clearTimeout(timer);
+  }, [entry]));
 
   function resetForm() {
     setEditing(null);
@@ -88,7 +95,7 @@ export default function FoodScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView ref={scrollRef} contentContainerStyle={styles.content}>
       <Text accessibilityRole="header" style={styles.title}>Food diary</Text>
       <Link href="/scan" style={styles.action}>Food photo</Link>
       <Link href="/barcode" style={styles.action}>Scan barcode</Link>

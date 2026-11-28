@@ -46,6 +46,22 @@ const migrations = [
   `CREATE TABLE manual_step_days (local_date TEXT PRIMARY KEY, steps INTEGER NOT NULL CHECK(steps >= 0), recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
    INSERT INTO manual_step_days(local_date,steps) SELECT local_date,steps FROM step_days WHERE source='manual';
    DELETE FROM step_days WHERE source='manual';`,
+  `CREATE TABLE user_profile (
+     id INTEGER PRIMARY KEY CHECK(id=1),
+     name TEXT NOT NULL,
+     age INTEGER NOT NULL,
+     height_cm REAL NOT NULL,
+     formula_sex TEXT NOT NULL CHECK(formula_sex IN ('male','female','unspecified')),
+     activity_level TEXT NOT NULL CHECK(activity_level IN ('sedentary','light','moderate','very','extra')),
+     objective TEXT NOT NULL CHECK(objective IN ('lose','maintain','gain')),
+     weekly_change_kg REAL NOT NULL,
+     starting_weight_kg REAL NOT NULL,
+     target_weight_kg REAL,
+     maintenance_calories INTEGER,
+     calorie_target INTEGER NOT NULL,
+     step_goal INTEGER NOT NULL,
+     completed_at TEXT NOT NULL
+   );`,
 ];
 
 export async function openDatabase() {
