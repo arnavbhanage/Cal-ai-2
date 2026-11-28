@@ -2,6 +2,11 @@ import { openDatabase } from './database';
 import type { Nutrients } from './foods';
 
 export type RecipeItem = Nutrients & { food_name: string; quantity: number };
+export type RecipeSummary = { id: number; name: string; servings: number; item_count: number };
+export async function listRecipes() {
+  const db = await openDatabase();
+  return db.getAllAsync<RecipeSummary>('SELECT r.id,r.name,r.servings,COUNT(i.id) AS item_count FROM recipes r LEFT JOIN recipe_items i ON i.recipe_id=r.id GROUP BY r.id ORDER BY r.name');
+}
 
 export async function createRecipe(name: string, servings: number, items: RecipeItem[]) {
   if (!name.trim() || !Number.isFinite(servings) || servings <= 0 || items.length === 0) {

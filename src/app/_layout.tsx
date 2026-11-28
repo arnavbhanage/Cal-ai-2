@@ -25,6 +25,8 @@ function ProfileRoutes() {
         <Stack.Screen name="activity" options={{ title: 'Activity' }} />
         <Stack.Screen name="progress" options={{ title: 'Progress' }} />
         <Stack.Screen name="weekly-report" options={{ title: 'Weekly report' }} />
+        <Stack.Screen name="nutrition-history" options={{ title: 'Calorie history' }} />
+        <Stack.Screen name="saved-foods" options={{ title: 'Saved foods' }} />
         <Stack.Screen name="workout-insights" options={{ title: 'Workout insights' }} />
         <Stack.Screen name="scan" options={{ title: 'Food photo' }} />
         <Stack.Screen name="barcode" options={{ title: 'Barcode' }} />
