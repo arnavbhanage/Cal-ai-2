@@ -1,7 +1,7 @@
 import { openDatabase } from './database';
 
 export async function createWorkoutTemplate(name: string, exerciseIds: number[]) {
-  if (!name.trim()) throw new Error('Workout name is required');
+  if (!name.trim() || exerciseIds.length === 0) throw new Error('Name and at least one exercise are required');
   const db = await openDatabase();
   let templateId = 0;
   await db.withExclusiveTransactionAsync(async (transaction) => {
@@ -12,6 +12,21 @@ export async function createWorkoutTemplate(name: string, exerciseIds: number[])
     }
   });
   return templateId;
+}
+
+export type WorkoutTemplate = { id: number; name: string; exercise_count: number };
+
+export async function listWorkoutTemplates() {
+  const db = await openDatabase();
+  return db.getAllAsync<WorkoutTemplate>(
+    'SELECT t.id,t.name,COUNT(e.exercise_id) AS exercise_count FROM workout_templates t LEFT JOIN template_exercises e ON e.template_id=t.id GROUP BY t.id ORDER BY t.name',
+  );
+}
+
+export async function renameWorkoutTemplate(id: number, name: string) {
+  if (!name.trim()) throw new Error('Workout name is required');
+  const db = await openDatabase();
+  await db.runAsync('UPDATE workout_templates SET name=? WHERE id=?', name.trim(), id);
 }
 
 export async function completeWorkout(sessionId: number, finishedAt: string) {
