@@ -28,6 +28,14 @@ const migrations = [
    CREATE INDEX recipe_items_by_recipe ON recipe_items(recipe_id,position);`,
   `CREATE TABLE barcode_products (barcode TEXT PRIMARY KEY, payload TEXT NOT NULL, favorite INTEGER NOT NULL DEFAULT 0 CHECK(favorite IN (0,1)), fetched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, last_scanned_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
    CREATE INDEX barcode_products_recent ON barcode_products(last_scanned_at DESC);`,
+  `INSERT INTO exercises(name,muscle_group,custom) SELECT 'Bench Press','Chest',0 WHERE NOT EXISTS (SELECT 1 FROM exercises WHERE name='Bench Press' AND custom=0);
+   INSERT INTO exercises(name,muscle_group,custom) SELECT 'Squat','Legs',0 WHERE NOT EXISTS (SELECT 1 FROM exercises WHERE name='Squat' AND custom=0);
+   INSERT INTO exercises(name,muscle_group,custom) SELECT 'Deadlift','Back',0 WHERE NOT EXISTS (SELECT 1 FROM exercises WHERE name='Deadlift' AND custom=0);
+   INSERT INTO exercises(name,muscle_group,custom) SELECT 'Overhead Press','Shoulders',0 WHERE NOT EXISTS (SELECT 1 FROM exercises WHERE name='Overhead Press' AND custom=0);
+   INSERT INTO exercises(name,muscle_group,custom) SELECT 'Barbell Row','Back',0 WHERE NOT EXISTS (SELECT 1 FROM exercises WHERE name='Barbell Row' AND custom=0);
+   INSERT INTO exercises(name,muscle_group,custom) SELECT 'Pull-Up','Back',0 WHERE NOT EXISTS (SELECT 1 FROM exercises WHERE name='Pull-Up' AND custom=0);
+   INSERT INTO exercises(name,muscle_group,custom) SELECT 'Lunge','Legs',0 WHERE NOT EXISTS (SELECT 1 FROM exercises WHERE name='Lunge' AND custom=0);
+   INSERT INTO exercises(name,muscle_group,custom) SELECT 'Biceps Curl','Arms',0 WHERE NOT EXISTS (SELECT 1 FROM exercises WHERE name='Biceps Curl' AND custom=0);`,
 ];
 
 export async function openDatabase() {
