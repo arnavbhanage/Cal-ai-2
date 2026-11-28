@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { Link, useFocusEffect } from 'expo-router';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { addMealEntry, deleteMealEntry, mealsForDate, updateMealEntry, type Meal, type MealEntry } from '../../db/diary';
 import { localDay } from '../../core/localDay';
@@ -90,6 +90,7 @@ export default function FoodScreen() {
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Text accessibilityRole="header" style={styles.title}>Food diary</Text>
+      <Link href="/scan" style={styles.action}>Food photo</Link>
       <View style={styles.row}>
         <Text accessibilityRole="button" onPress={() => setDay(new Date(day.getFullYear(), day.getMonth(), day.getDate() - 1))} style={styles.action}>Previous</Text>
         <Text style={styles.date}>{day.toLocaleDateString()}</Text>

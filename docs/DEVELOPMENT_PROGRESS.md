@@ -2,7 +2,7 @@
 
 Implementation reached increment 25 of 70. Foundation, UI, and database work through increment 21 are committed. Recipe snapshots and nutrition increments 22–25 await review and commit.
 
-Current feature branch: `feature/nutrition-tracker`.
+Current feature branch: `feature/gemini-food-scanner`.
 
 Increment 1 bootstrapped an Android-only Expo SDK 58 app with TypeScript. A clean npm install from the lockfile, TypeScript check, Expo dependency check and Android Hermes bundle export passed on Windows with Node 24.21.0 and npm 11.19.0.
 
@@ -26,7 +26,7 @@ Increments 15–17 add the SQLite migration runner, dated goals and preferences,
 
 Increments 22–25 add serving calculations, offline manual food logging, dated meal groups, and historical edit/delete. TypeScript, lint, and eight unit tests pass. Android UI and persistence verification remain pending.
 
-Next up is increment 26, managing saved foods. See [the roadmap](ROADMAP.md).
+On the scanner branch, photo capture and library selection now prepare a resized JPEG. A personal Gemini key can be entered at runtime and saved with Expo Secure Store. Gemini requests, response validation, quota handling, and estimate review remain pending. Scanner behavior needs an Android development build because native modules were added. Dashboard implementation awaits the owner's design instructions.
 
 ## Directory layout
 

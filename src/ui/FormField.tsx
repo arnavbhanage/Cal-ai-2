@@ -9,9 +9,10 @@ type FormFieldProps = {
   placeholder?: string;
   keyboardType?: KeyboardTypeOptions;
   error?: string;
+  secureTextEntry?: boolean;
 };
 
-export function FormField({ label, value, onChangeText, placeholder, keyboardType, error }: FormFieldProps) {
+export function FormField({ label, value, onChangeText, placeholder, keyboardType, error, secureTextEntry }: FormFieldProps) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -23,6 +24,7 @@ export function FormField({ label, value, onChangeText, placeholder, keyboardTyp
         placeholder={placeholder}
         placeholderTextColor={theme.colors.muted}
         keyboardType={keyboardType}
+        secureTextEntry={secureTextEntry}
         style={[styles.input, error ? styles.invalid : undefined]}
       />
       {error ? <Text style={styles.error}>{error}</Text> : null}
