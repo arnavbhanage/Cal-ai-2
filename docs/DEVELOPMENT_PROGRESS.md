@@ -1,8 +1,8 @@
 # Development progress
 
-Completed implementation increments: 14 of 70. Foundation changes through increment 7 are committed. Increments 8–14 await review and commit.
+Completed implementation increments: 17 of 70. Foundation and UI work through increment 14 are committed. Database increments 15–17 await review and commit.
 
-Current feature branch: `feature/ui-navigation`.
+Current feature branch: `feature/local-database`.
 
 Increment 1 bootstrapped an Android-only Expo SDK 58 app with TypeScript. A clean npm install from the lockfile, TypeScript check, Expo dependency check and Android Hermes bundle export passed on Windows with Node 24.21.0 and npm 11.19.0.
 
@@ -22,7 +22,9 @@ Increment 7 documented the tested Windows build and device reopening commands in
 
 Increments 8–14 added theme tokens, shared form controls, metric and data-state components, five Expo Router tabs, Settings routing and local diary date selection. TypeScript, lint, dependency check and Android bundle export pass. Android 14 navigation and accessibility checks remain pending.
 
-Next up are increments 15–17 on `feature/local-database`, after the owner commits and carries these UI changes to that branch. See [the roadmap](ROADMAP.md).
+Increments 15–17 add the SQLite migration runner, dated goals and preferences, and foods with nullable macros. TypeScript, lint and Expo dependency checks pass. Native database behavior still needs an Android build and device verification.
+
+Next up are increments 18–21 on this branch. The nutrition branch starts with increment 22. See [the roadmap](ROADMAP.md).
 
 ## Directory layout
 

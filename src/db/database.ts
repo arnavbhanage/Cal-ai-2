@@ -1,0 +1,49 @@
+import * as SQLite from 'expo-sqlite';
+
+let databasePromise: Promise<SQLite.SQLiteDatabase> | undefined;
+
+const migrations = [
+  `CREATE TABLE preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+   CREATE TABLE goals (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, amount REAL NOT NULL CHECK(amount >= 0), effective_date TEXT NOT NULL, UNIQUE(kind, effective_date));
+   CREATE INDEX goals_by_date ON goals(kind, effective_date);`,
+  `CREATE TABLE foods (id INTEGER PRIMARY KEY, name TEXT NOT NULL CHECK(length(trim(name)) > 0), brand TEXT, source TEXT NOT NULL DEFAULT 'manual', favorite INTEGER NOT NULL DEFAULT 0 CHECK(favorite IN (0,1)), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+   CREATE TABLE food_servings (id INTEGER PRIMARY KEY, food_id INTEGER NOT NULL REFERENCES foods(id) ON DELETE CASCADE, label TEXT NOT NULL, grams REAL CHECK(grams > 0), calories REAL NOT NULL CHECK(calories >= 0), protein REAL CHECK(protein >= 0), carbs REAL CHECK(carbs >= 0), fat REAL CHECK(fat >= 0), fiber REAL CHECK(fiber >= 0));`,
+  `CREATE TABLE recipes (id INTEGER PRIMARY KEY, name TEXT NOT NULL, servings REAL NOT NULL CHECK(servings > 0));
+   CREATE TABLE recipe_ingredients (id INTEGER PRIMARY KEY, recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE, food_serving_id INTEGER NOT NULL REFERENCES food_servings(id), quantity REAL NOT NULL CHECK(quantity > 0));
+   CREATE TABLE meal_entries (id INTEGER PRIMARY KEY, local_date TEXT NOT NULL, meal TEXT NOT NULL CHECK(meal IN ('breakfast','lunch','dinner','snacks')), food_name TEXT NOT NULL, serving_label TEXT NOT NULL, quantity REAL NOT NULL CHECK(quantity > 0), calories REAL NOT NULL CHECK(calories >= 0), protein REAL CHECK(protein >= 0), carbs REAL CHECK(carbs >= 0), fat REAL CHECK(fat >= 0), fiber REAL CHECK(fiber >= 0), source TEXT NOT NULL, notes TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+   CREATE INDEX meals_by_date ON meal_entries(local_date, meal);`,
+  `CREATE TABLE exercises (id INTEGER PRIMARY KEY, name TEXT NOT NULL, muscle_group TEXT, custom INTEGER NOT NULL DEFAULT 0 CHECK(custom IN (0,1)));
+   CREATE TABLE workout_templates (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+   CREATE TABLE template_exercises (template_id INTEGER NOT NULL REFERENCES workout_templates(id) ON DELETE CASCADE, exercise_id INTEGER NOT NULL REFERENCES exercises(id), position INTEGER NOT NULL CHECK(position >= 0), PRIMARY KEY(template_id, position));`,
+  `CREATE TABLE scheduled_workouts (id INTEGER PRIMARY KEY, local_date TEXT NOT NULL, template_id INTEGER REFERENCES workout_templates(id), status TEXT NOT NULL DEFAULT 'scheduled' CHECK(status IN ('scheduled','skipped','rescheduled','rest')), UNIQUE(local_date, template_id));
+   CREATE TABLE workout_sessions (id INTEGER PRIMARY KEY, scheduled_id INTEGER REFERENCES scheduled_workouts(id), started_at TEXT NOT NULL, finished_at TEXT, notes TEXT);
+   CREATE TABLE exercise_sets (id INTEGER PRIMARY KEY, session_id INTEGER NOT NULL REFERENCES workout_sessions(id) ON DELETE CASCADE, exercise_id INTEGER NOT NULL REFERENCES exercises(id), position INTEGER NOT NULL CHECK(position >= 0), weight REAL CHECK(weight >= 0), reps INTEGER CHECK(reps >= 0), rpe REAL CHECK(rpe BETWEEN 0 AND 10), warmup INTEGER NOT NULL DEFAULT 0 CHECK(warmup IN (0,1)), notes TEXT, UNIQUE(session_id, position));`,
+  `CREATE TABLE weight_entries (local_date TEXT PRIMARY KEY, kilograms REAL NOT NULL CHECK(kilograms > 0), recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+   CREATE TABLE step_days (local_date TEXT PRIMARY KEY, steps INTEGER NOT NULL CHECK(steps >= 0), source TEXT NOT NULL CHECK(source IN ('health_connect','manual')), synced_at TEXT);`,
+];
+
+export async function openDatabase() {
+  databasePromise ??= initialize().catch((error) => {
+    databasePromise = undefined;
+    throw error;
+  });
+  return databasePromise;
+}
+
+async function initialize() {
+  const db = await SQLite.openDatabaseAsync('fitness.db');
+  try {
+    await db.execAsync('PRAGMA foreign_keys = ON');
+    const version = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+    for (let index = version?.user_version ?? 0; index < migrations.length; index += 1) {
+      await db.withExclusiveTransactionAsync(async (transaction) => {
+        await transaction.execAsync(migrations[index]);
+        await transaction.execAsync(`PRAGMA user_version = ${index + 1}`);
+      });
+    }
+    return db;
+  } catch (error) {
+    await db.closeAsync();
+    throw error;
+  }
+}
