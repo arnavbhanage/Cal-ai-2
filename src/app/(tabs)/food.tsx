@@ -91,6 +91,7 @@ export default function FoodScreen() {
     <ScrollView contentContainerStyle={styles.content}>
       <Text accessibilityRole="header" style={styles.title}>Food diary</Text>
       <Link href="/scan" style={styles.action}>Food photo</Link>
+      <Link href="/barcode" style={styles.action}>Scan barcode</Link>
       <View style={styles.row}>
         <Text accessibilityRole="button" onPress={() => setDay(new Date(day.getFullYear(), day.getMonth(), day.getDate() - 1))} style={styles.action}>Previous</Text>
         <Text style={styles.date}>{day.toLocaleDateString()}</Text>

@@ -26,6 +26,8 @@ const migrations = [
    CREATE INDEX IF NOT EXISTS sets_by_exercise ON exercise_sets(exercise_id);`,
   `CREATE TABLE recipe_items (id INTEGER PRIMARY KEY, recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE, position INTEGER NOT NULL, food_name TEXT NOT NULL, quantity REAL NOT NULL CHECK(quantity > 0), calories REAL NOT NULL CHECK(calories >= 0), protein REAL CHECK(protein >= 0), carbs REAL CHECK(carbs >= 0), fat REAL CHECK(fat >= 0), fiber REAL CHECK(fiber >= 0), UNIQUE(recipe_id,position));
    CREATE INDEX recipe_items_by_recipe ON recipe_items(recipe_id,position);`,
+  `CREATE TABLE barcode_products (barcode TEXT PRIMARY KEY, payload TEXT NOT NULL, favorite INTEGER NOT NULL DEFAULT 0 CHECK(favorite IN (0,1)), fetched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, last_scanned_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+   CREATE INDEX barcode_products_recent ON barcode_products(last_scanned_at DESC);`,
 ];
 
 export async function openDatabase() {
