@@ -43,3 +43,10 @@ export async function updateMealEntry(id: number, entry: Omit<MealEntry, 'id'>) 
     entry.calories, entry.protein, entry.carbs, entry.fat, entry.fiber, entry.source, entry.notes, id,
   );
 }
+
+export async function duplicateMealEntry(id: number, targetDate: string) {
+  const db = await openDatabase();
+  const source = await db.getFirstAsync<MealEntry>('SELECT * FROM meal_entries WHERE id=?', id);
+  if (!source) throw new Error('Meal entry not found');
+  return addMealEntry({ ...source, local_date: targetDate });
+}

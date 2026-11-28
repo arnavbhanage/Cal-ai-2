@@ -26,3 +26,20 @@ export async function getRecipeItems(recipeId: number) {
   const db = await openDatabase();
   return db.getAllAsync<RecipeItem>('SELECT food_name,quantity,calories,protein,carbs,fat,fiber FROM recipe_items WHERE recipe_id=? ORDER BY position', recipeId);
 }
+
+export async function recipePerServing(recipeId: number) {
+  const db = await openDatabase();
+  const recipe = await db.getFirstAsync<{ servings: number }>('SELECT servings FROM recipes WHERE id=?', recipeId);
+  if (!recipe) throw new Error('Recipe not found');
+  const items = await getRecipeItems(recipeId);
+  const total = (key: keyof Nutrients) => items.some((item) => item[key] === null)
+    ? null
+    : items.reduce((sum, item) => sum + (item[key] ?? 0) * item.quantity, 0) / recipe.servings;
+  return {
+    calories: total('calories')!,
+    protein: total('protein'),
+    carbs: total('carbs'),
+    fat: total('fat'),
+    fiber: total('fiber'),
+  };
+}

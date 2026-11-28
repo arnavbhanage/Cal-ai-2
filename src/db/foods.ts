@@ -38,3 +38,24 @@ export async function getFoodServing(id: number) {
   const db = await openDatabase();
   return db.getFirstAsync<FoodServing>('SELECT * FROM food_servings WHERE id=?', id);
 }
+
+export async function listSavedFoods() {
+  const db = await openDatabase();
+  return db.getAllAsync<FoodServing & { name: string; favorite: number }>(
+    'SELECT s.*,f.name,f.favorite FROM food_servings s JOIN foods f ON f.id=s.food_id ORDER BY f.favorite DESC,f.name',
+  );
+}
+
+export async function setFoodFavorite(foodId: number, favorite: boolean) {
+  const db = await openDatabase();
+  await db.runAsync('UPDATE foods SET favorite=? WHERE id=?', favorite ? 1 : 0, foodId);
+}
+
+export async function updateSavedFood(foodId: number, name: string, serving: Omit<FoodServing, 'id' | 'food_id'>) {
+  if (!name.trim() || !serving.label.trim() || !Number.isFinite(serving.calories) || serving.calories < 0) throw new Error('Invalid food');
+  const db = await openDatabase();
+  await db.withExclusiveTransactionAsync(async (transaction) => {
+    await transaction.runAsync('UPDATE foods SET name=? WHERE id=?', name.trim(), foodId);
+    await transaction.runAsync('UPDATE food_servings SET label=?,grams=?,calories=?,protein=?,carbs=?,fat=?,fiber=? WHERE food_id=?', serving.label, serving.grams, serving.calories, serving.protein, serving.carbs, serving.fat, serving.fiber, foodId);
+  });
+}
