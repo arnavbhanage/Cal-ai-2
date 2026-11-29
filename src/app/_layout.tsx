@@ -17,7 +17,7 @@ function ProfileRoutes() {
   const { status, error, refresh } = useProfile();
   return <>
     <Stack screenOptions={{ headerStyle: { backgroundColor: theme.colors.background }, headerTintColor: theme.colors.text, contentStyle: { backgroundColor: theme.colors.background } }}>
-      <Stack.Protected guard={status !== 'ready'} redirectTo="/onboarding">
+      <Stack.Protected guard={status !== 'ready'} redirectTo="/(tabs)">
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={status === 'ready'} redirectTo="/onboarding">
