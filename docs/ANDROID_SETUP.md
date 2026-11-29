@@ -47,12 +47,28 @@ $adb = "$env:LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe"
 
 Dismiss the first-run developer menu to see Fitness Tracker. The installed APK is generated at android/app/build/outputs/apk/debug/app-debug.apk. Rebuild after adding native libraries or changing native configuration. Generated Android files are ignored by Git.
 
-The setup and reopen commands were exercised on the local API 34 emulator. Physical-phone verification remains pending.
+The development setup and reopen commands were exercised on the local API 34 emulator.
 
 ## Health Connect steps
 
 The Health Connect library requires Android 8 (API 26) or later. Rebuild the development APK after this branch because it adds a native library and the read-steps permission. Expo Go cannot load the native module.
 
-On the Android 14 phone, open **Activity → Connect Health Connect** and grant **Steps** read access. Use **Sync last 7 days** to refresh the local cache. If Google Fit is the source, make sure its data appears in Health Connect first; this app reads Health Connect rather than Google Fit directly. Android 14 may also provide on-device steps. Health Connect's aggregate total reconciles overlapping sources.
+On your Android 14 phone, open Google Fit settings and enable **Sync Fit with Health Connect**. Give Google Fit permission to write Steps and Distance if you want both. In Fitness Tracker, open **Activity → Connect Health Connect**, grant **Steps** read access, and optionally allow **Distance**. Use **Sync last 7 days** to refresh the local cache. Fitness Tracker uses Health Connect's native aggregates for recorded data.
 
 Permission denial leaves manual logging available. Revoking access in Health Connect settings stops later refreshes; previously cached days remain visible. Each day shows either its Health Connect total or its manual fallback, never their sum. A day without source data is absent from history rather than a measured zero. The Activity screen shows the timestamp of the last successful cached read.
+
+## Private APK
+
+Build the release from a short checkout path on Windows so native CMake object paths fit. Set `JAVA_HOME` and `ANDROID_HOME` as shown above, install the locked dependencies, run `npx.cmd expo prebuild --platform android --no-install`, then run `.\gradlew.bat :app:assembleRelease '-PreactNativeArchitectures=arm64-v8a,x86_64'` from that checkout's generated Android directory. This builds for ARM64 phones and x86_64 emulators. The release bundle runs offline without Metro.
+
+Sign the generated `app-release.apk` with [the signing script](../scripts/sign-android-release.ps1). Pass the input and output filenames, the private PKCS#12 keystore, and the Android Build Tools `apksigner.bat` path. Set `FITNESS_SIGNING_PASSWORD` for the signing process using the protected password. The signing alias is `fitness-tracker`. The generated key and its Windows-user-protected password are stored under `%LOCALAPPDATA%\FitnessTracker\signing`. Keep the key available for future updates.
+
+Use the regular private APK for new installs. The separately signed Android 13+ upgrade APK includes the signing lineage from the earlier test certificate. Install that APK over an existing test build with the same certificate to keep your records, then use private release builds for future upgrades. If the signer differs, export a JSON backup first and restore it after installing the private APK. Gemini credentials remain in Android SecureStore and are excluded from backups.
+
+## Nutrition sources and exports
+
+Meal-photo uploads go to Google only after you explicitly send a photo. Google explains the handling of unpaid requests in its [Gemini API terms](https://ai.google.dev/gemini-api/terms). A personal key from a billing-disabled project is required for live scanning.
+
+The offline lookup uses a subset of Shivam Verma's [Katori Indian food nutrition dataset](https://getkatori.com/data), version 2026.11.17, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The app uses the per-100 g values for home recipes and adds lookup aliases. Generic food examples come from [USDA FoodData Central Foundation Foods](https://fdc.nal.usda.gov/download-datasets/), April 2026, under CC0. The app shows the source for each match. Barcode-derived records keep their [Open Food Facts](https://world.openfoodfacts.org/) attribution.
+
+Use **Settings → Data backup** to save or restore a versioned JSON backup, or export CSV files for meals, weight, workouts, goals, steps, and distance. Unknown measurements stay empty in CSV. Use JSON to move the full database between installations.

@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { localDay } from '../core/localDay';
 import { loadWeeklyReport } from '../db/weeklyReport';
 import { weeklySummary } from '../features/activity/weeklySummary';
-import { groupsLeft, weeklyGroups, workoutWeek } from '../features/workout/groups';
+import { groupsLeft, weeklyGroups, workoutDaysLogged, workoutWeek } from '../features/workout/groups';
 import { MetricCard } from '../ui/MetricCard';
+import { WeightChange } from '../ui/WeightChange';
 import type { AppTheme } from '../ui/theme';
 import { useThemedStyles } from '../ui/ThemeProvider';
 
@@ -15,18 +15,18 @@ export default function WeeklyReport() {
   const { styles } = useThemedStyles(makeStyles);
   const [report, setReport] = useState<Report | null>(null);
   const [range, setRange] = useState('');
-  const [training, setTraining] = useState<{ covered: number; remaining: readonly string[]; showSummary: boolean } | null>(null);
+  const [training, setTraining] = useState<{ covered: number; remaining: readonly string[]; showSummary: boolean; days: number; goal: number | null } | null>(null);
+  const [daysElapsed, setDaysElapsed] = useState(0);
   const [error, setError] = useState('');
   const refresh = useCallback(async () => {
     try {
       const now = new Date();
-      const end = localDay(now).date;
-      const monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-      const start = localDay(monday).date;
+      const { today: end, start, showSummary } = workoutWeek(now);
       const data = await loadWeeklyReport(start, end);
       setReport(weeklySummary(data, start, end, end));
       const remaining = groupsLeft(data.workoutLog);
-      setTraining({ covered: weeklyGroups.length - remaining.length, remaining, showSummary: workoutWeek(now).showSummary });
+      setTraining({ covered: weeklyGroups.length - remaining.length, remaining, showSummary, days: workoutDaysLogged(data.workoutLog), goal: data.workoutGoal });
+      setDaysElapsed(now.getDay() || 7);
       setRange(`${start} to ${end}`); setError('');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not load weekly report'); }
   }, []);
@@ -38,7 +38,7 @@ export default function WeeklyReport() {
     {report && <>
       <Text style={styles.heading}>Nutrition</Text>
       <View style={styles.grid}>
-        <View style={styles.half}><MetricCard label="Daily calories" value={value(report.calories, ' kcal')} detail={`On ${report.loggedDays} logged days`} /></View>
+        <View style={styles.half}><MetricCard label="Daily calories" value={value(report.calories, ' kcal')} detail={`Logged on ${report.loggedDays} of ${daysElapsed} days this week`} /></View>
         <View style={styles.half}><MetricCard label="Daily protein" value={value(report.protein, ' g')} detail={`${report.proteinKnown} of ${report.meals} meals have protein data`} /></View>
       </View>
       <Text style={styles.heading}>Activity</Text>
@@ -48,9 +48,10 @@ export default function WeeklyReport() {
       </View>
       <Text style={styles.heading}>Training</Text>
       {training && <MetricCard label="Workout groups" value={`${training.covered} of ${weeklyGroups.length} covered`} detail={training.showSummary && training.remaining.length ? `Left this week: ${training.remaining.join(', ')}` : undefined} />}
+      {training && <Text style={styles.muted}>{training.goal === null ? `${training.days} workout days logged` : `${training.days} of ${training.goal} workout days logged`}</Text>}
       <Text style={styles.heading}>Weight & records</Text>
       <View style={styles.grid}>
-        <View style={styles.half}><MetricCard label="Latest weight" value={report.latestWeight === null ? 'No entry this week' : `${report.latestWeight.toFixed(1)} kg`} detail={report.weightChange === null ? 'No earlier comparison' : `${report.weightChange > 0 ? '+' : ''}${report.weightChange.toFixed(1)} kg since prior entry`} /></View>
+        <View style={styles.half}><MetricCard label="Latest weight" value={report.latestWeight === null ? 'No entry this week' : `${report.latestWeight.toFixed(1)} kg`} detail={<><WeightChange value={report.weightChange} missing="No earlier comparison" />{report.weightChange !== null ? ' since prior entry' : ''}</>} /></View>
         {report.records.length > 0 && <View style={styles.half}><MetricCard label="New records" value={String(report.records.length)} detail="Weight or set volume bests" /></View>}
       </View>
       {report.records.slice(-5).map((record, index) => <Text key={index} style={styles.muted}>{record.date} · {record.kind} · {record.value}</Text>)}

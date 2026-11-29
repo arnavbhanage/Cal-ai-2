@@ -1,16 +1,20 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ActionButton, FormField } from '../ui/FormField';
 import type { AppTheme } from '../ui/theme';
 import { useThemedStyles } from '../ui/ThemeProvider';
 import { lookupProduct, type PackagedProduct } from '../features/barcode/product';
-import { cachedProduct, cacheProduct } from '../db/barcodes';
+import { cachedProduct, cacheProduct, favoriteProduct, recentProducts } from '../db/barcodes';
 import { addMealEntry } from '../db/diary';
-import { localDay } from '../core/localDay';
+import { diaryTarget } from '../features/nutrition/diaryTarget';
 
 export default function BarcodeScreen() {
   const { styles } = useThemedStyles(makeStyles);
+  const router = useRouter();
+  const params = useLocalSearchParams<{ date?: string; meal?: string }>();
+  const { date, meal } = diaryTarget(params.date, params.meal);
   const [permission, requestPermission] = useCameraPermissions();
   const [scanning, setScanning] = useState(false);
   const [product, setProduct] = useState<PackagedProduct | null>(null);
@@ -18,6 +22,22 @@ export default function BarcodeScreen() {
   const locked = useRef(false);
   const saving = useRef(false);
   const [grams, setGrams] = useState('100');
+  const [name, setName] = useState('');
+  const [calories, setCalories] = useState('');
+  const [recents, setRecents] = useState<Awaited<ReturnType<typeof recentProducts>>>([]);
+  const [showRecents, setShowRecents] = useState(false);
+  const reload = useCallback(async () => { setRecents(await recentProducts()); }, []);
+  useFocusEffect(useCallback(() => { void reload().catch(() => setMessage('Could not load recent products')); }, [reload]));
+
+  function review(found: PackagedProduct) {
+    setProduct(found);
+    setName(found.name);
+    setCalories(found.caloriesPer100g?.toString() ?? '');
+    setGrams(String(found.servingGrams ?? 100));
+    setScanning(false);
+    setShowRecents(false);
+    setMessage('');
+  }
 
   async function onBarcode(result: BarcodeScanningResult) {
     if (locked.current || !/^\d{8,14}$/.test(result.data)) return;
@@ -26,10 +46,13 @@ export default function BarcodeScreen() {
     setMessage('Looking up product');
     try {
       const found = await cachedProduct(result.data) ?? await lookupProduct(result.data);
-      if (found) await cacheProduct(found);
-      setProduct(found);
-      if (found?.servingGrams) setGrams(String(found.servingGrams));
-      setMessage(found ? '' : 'Product not found. Add it manually in Food.');
+      if (found) {
+        await cacheProduct(found);
+        review(found);
+        await reload();
+      } else {
+        setMessage('Product not found. You can enter the label values manually.');
+      }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Could not look up product');
     }
@@ -38,20 +61,21 @@ export default function BarcodeScreen() {
   async function saveProduct() {
     if (!product || saving.current) return;
     const amount = Number(grams);
-    if (!Number.isFinite(amount) || amount <= 0 || product.caloriesPer100g === null) {
-      setMessage('Enter a positive gram amount. Calories must be available to save.');
+    const caloriesPer100g = Number(calories);
+    if (!name.trim() || !calories.trim() || !Number.isFinite(caloriesPer100g) || caloriesPer100g < 0 || !Number.isFinite(amount) || amount <= 0) {
+      setMessage('Enter the product name, calories per 100 g, and a positive amount.');
       return;
     }
     saving.current = true;
     try {
       const scale = (value: number | null) => value === null ? null : Math.round(value * amount) / 100;
       await addMealEntry({
-        local_date: localDay(new Date()).date,
-        meal: 'snacks',
-        food_name: product.name,
+        local_date: date,
+        meal,
+        food_name: name.trim(),
         serving_label: '100 g',
         quantity: amount / 100,
-        calories: scale(product.caloriesPer100g)!,
+        calories: scale(caloriesPer100g)!,
         protein: scale(product.proteinPer100g),
         carbs: scale(product.carbsPer100g),
         fat: scale(product.fatPer100g),
@@ -59,10 +83,12 @@ export default function BarcodeScreen() {
         source: 'open_food_facts',
         notes: product.brand,
       });
-      setMessage('Product saved to today’s Snacks');
+      setProduct(null);
+      setMessage(`Product saved to ${meal} on ${date}`);
     } catch (error) {
-      saving.current = false;
       setMessage(error instanceof Error ? error.message : 'Could not save product');
+    } finally {
+      saving.current = false;
     }
   }
 
@@ -80,13 +106,20 @@ export default function BarcodeScreen() {
       {permission?.granted && !scanning && <ActionButton label="Scan barcode" onPress={scanAgain} />}
       {permission?.granted && scanning && <CameraView style={styles.camera} barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }} onBarcodeScanned={(result) => { void onBarcode(result); }} />}
       {product && <View style={styles.card}>
-        <Text style={styles.name}>{product.name}</Text>
+        <FormField label="Product name" value={name} onChangeText={setName} />
         <Text style={styles.body}>{product.brand ?? 'Brand unknown'}</Text>
-        <Text style={styles.body}>{product.caloriesPer100g ?? 'Calories unknown'} kcal per 100 g</Text>
-        <Text style={styles.body}>Open Food Facts · {product.barcode}</Text>
+        <FormField label="Calories per 100 g" value={calories} onChangeText={setCalories} keyboardType="decimal-pad" />
+        <Text style={styles.body} onPress={() => { void Linking.openURL(`https://world.openfoodfacts.org/product/${product.barcode}`); }}>Open Food Facts · {product.barcode}</Text>
         <FormField label="Grams eaten" value={grams} onChangeText={setGrams} keyboardType="decimal-pad" />
         <ActionButton label="Save product" onPress={() => { void saveProduct(); }} />
+        <ActionButton label={recents.some(item => item.product.barcode === product.barcode && item.favorite) ? 'Remove from favorites' : 'Favorite product'} variant="ghost" onPress={() => {
+          const favorite = recents.some(item => item.product.barcode === product.barcode && item.favorite);
+          void favoriteProduct(product.barcode, !favorite).then(reload).catch(() => setMessage('Could not update favorite'));
+        }} />
       </View>}
+      {recents.length > 0 && !scanning && <ActionButton label={showRecents ? 'Hide recent products' : 'Recent and favorite products'} variant="secondary" onPress={() => setShowRecents(current => !current)} />}
+      {showRecents && !scanning && recents.map(item => <ActionButton key={item.product.barcode} label={`${item.favorite ? '★ ' : ''}${item.product.name}`} variant="ghost" onPress={() => review(item.product)} />)}
+      {!scanning && <ActionButton label="Enter product manually" variant="ghost" onPress={() => router.dismissTo({ pathname: '/(tabs)/food', params: { date, meal, entry: 'manual' } })} />}
       {message && <Text style={styles.body}>{message}</Text>}
     </ScrollView>
   );
@@ -97,6 +130,5 @@ const makeStyles = (theme: AppTheme) => StyleSheet.create({
   title: { color: theme.colors.text, fontSize: 28, fontWeight: '700' },
   camera: { height: 350, borderRadius: theme.radius.md, overflow: 'hidden' },
   card: { backgroundColor: theme.colors.surface, padding: theme.spacing.md, borderRadius: theme.radius.md, gap: theme.spacing.sm },
-  name: { color: theme.colors.text, fontSize: 20, fontWeight: '700' },
   body: { color: theme.colors.muted, fontSize: 16 },
 });

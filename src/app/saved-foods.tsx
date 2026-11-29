@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { localDay } from '../core/localDay';
 import { addMealEntry, mealsForDate, type Meal, type MealEntry } from '../db/diary';
-import { createFood, listSavedFoods, setFoodFavorite, type FoodServing } from '../db/foods';
+import { createFood, deleteSavedFood, listSavedFoods, setFoodFavorite, updateSavedFood, type FoodServing } from '../db/foods';
 import { createRecipe, listRecipes, recipePerServing, type RecipeSummary } from '../db/recipes';
 import { ActionButton, FormField } from '../ui/FormField';
 import { ChoiceChip } from '../ui/ChoiceChip';
@@ -12,6 +12,8 @@ import { useThemedStyles } from '../ui/ThemeProvider';
 
 type Saved = FoodServing & { name: string; favorite: number };
 const meals: Meal[] = ['breakfast', 'lunch', 'dinner', 'snacks'];
+const editableNutrients = ['calories', 'protein', 'carbs', 'fat', 'fiber'] as const;
+type Edit = { item: Saved; name: string; label: string; amounts: Record<typeof editableNutrients[number], string> };
 export default function SavedFoods() {
   const { styles } = useThemedStyles(makeStyles);
   const router = useRouter();
@@ -27,6 +29,7 @@ export default function SavedFoods() {
   const [servings, setServings] = useState('1');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [edit, setEdit] = useState<Edit | null>(null);
   const refresh = useCallback(async () => {
     try {
       const [foods, availableRecipes, currentEntries] = await Promise.all([listSavedFoods(), listRecipes(), mealsForDate(date)]);
@@ -61,6 +64,34 @@ export default function SavedFoods() {
       await addMealEntry({ local_date: date, meal, food_name: item.name, serving_label: 'recipe serving', quantity: 1, ...nutrients, source: 'recipe', notes: null });
     }, 'Recipe added to diary');
   }
+  function saveEdit() {
+    if (!edit) return;
+    if (!edit.amounts.calories.trim()) { setMessage('Enter calories per serving.'); return; }
+    const amount = (key: keyof Edit['amounts']) => edit.amounts[key].trim() ? Number(edit.amounts[key]) : null;
+    void run(async () => {
+      await updateSavedFood(edit.item.food_id, edit.item.id, edit.name, {
+        label: edit.label, grams: edit.item.grams, calories: Number(edit.amounts.calories),
+        protein: amount('protein'), carbs: amount('carbs'), fat: amount('fat'), fiber: amount('fiber'),
+      });
+      setEdit(null);
+    }, 'Saved food updated');
+  }
+  function manage(item: Saved) {
+    Alert.alert(item.name, item.label, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Edit', onPress: () => {
+        const amounts = { calories: '', protein: '', carbs: '', fat: '', fiber: '' };
+        for (const key of editableNutrients) amounts[key] = item[key]?.toString() ?? '';
+        setEdit({ item, name: item.name, label: item.label, amounts });
+      } },
+      { text: 'Delete', style: 'destructive', onPress: () => {
+        Alert.alert('Delete saved food?', item.name, [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Delete', style: 'destructive', onPress: () => { void run(() => deleteSavedFood(item.food_id), 'Saved food deleted'); } },
+        ]);
+      } },
+    ]);
+  }
   function saveRecipe() {
     const count = Number(servings);
     const items = entries.filter(item => selected.includes(item.id));
@@ -83,7 +114,15 @@ export default function SavedFoods() {
     <View style={styles.choices}>{meals.map(option => <ChoiceChip key={option} label={option[0].toUpperCase() + option.slice(1)} selected={meal === option} onPress={() => setMeal(option)} />)}</View>
     <Text style={styles.heading}>Favorites and saved foods</Text>
     {saved.length === 0 && <Text style={styles.muted}>Save a food from your diary to reuse it here.</Text>}
-    {saved.map(item => <View key={item.id} style={styles.row}><View style={styles.rowText}><Text style={styles.name}>{item.name}</Text><Text style={styles.muted}>{item.label} · {Math.round(item.calories)} kcal</Text></View><Pressable accessibilityRole="button" accessibilityLabel={item.favorite ? `Remove ${item.name} from favorites` : `Favorite ${item.name}`} onPress={() => { void run(() => setFoodFavorite(item.food_id, !item.favorite), 'Favorite updated'); }}><Text style={styles.action}>{item.favorite ? '★' : '☆'}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={`Log ${item.name}`} onPress={() => logSaved(item)}><Text style={styles.action}>Add</Text></Pressable></View>)}
+    {saved.map(item => <View key={item.id} style={styles.row}><Pressable accessibilityRole="button" accessibilityLabel={`Manage ${item.name}`} onPress={() => manage(item)} style={styles.rowText}><Text style={styles.name}>{item.name}</Text><Text style={styles.muted}>{item.label} · {Math.round(item.calories)} kcal</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={item.favorite ? `Remove ${item.name} from favorites` : `Favorite ${item.name}`} onPress={() => { void run(() => setFoodFavorite(item.food_id, !item.favorite), 'Favorite updated'); }}><Text style={styles.action}>{item.favorite ? '★' : '☆'}</Text></Pressable><Pressable accessibilityRole="button" accessibilityLabel={`Log ${item.name}`} onPress={() => logSaved(item)}><Text style={styles.action}>Add</Text></Pressable></View>)}
+    {edit && <>
+      <Text style={styles.heading}>Edit saved food</Text>
+      <FormField label="Food name" value={edit.name} onChangeText={name => setEdit({ ...edit, name })} />
+      <FormField label="Serving" value={edit.label} onChangeText={label => setEdit({ ...edit, label })} />
+      {editableNutrients.map(key => <FormField key={key} label={`${key[0].toUpperCase()}${key.slice(1)} per serving`} value={edit.amounts[key]} onChangeText={value => setEdit({ ...edit, amounts: { ...edit.amounts, [key]: value } })} keyboardType="decimal-pad" />)}
+      <ActionButton label="Save changes" onPress={saveEdit} busy={busy} />
+      <ActionButton label="Cancel edit" variant="ghost" onPress={() => setEdit(null)} />
+    </>}
     <Text style={styles.heading}>Recipes</Text>
     {recipes.length === 0 && <Text style={styles.muted}>Combine foods from this day into a reusable recipe.</Text>}
     {recipes.map(item => <View key={item.id} style={styles.row}><View style={styles.rowText}><Text style={styles.name}>{item.name}</Text><Text style={styles.muted}>{item.item_count} ingredients · {item.servings} servings</Text></View><Pressable accessibilityRole="button" accessibilityLabel={`Log one serving of ${item.name}`} onPress={() => logRecipe(item)}><Text style={styles.action}>Add</Text></Pressable></View>)}

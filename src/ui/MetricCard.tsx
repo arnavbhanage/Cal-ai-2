@@ -1,11 +1,12 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
 import type { AppTheme } from './theme';
 import { useThemedStyles } from './ThemeProvider';
 
 type MetricCardProps = {
   label: string;
   value: string;
-  detail?: string;
+  detail?: ReactNode;
   goal?: number;
   current?: number;
   onPress?: () => void;

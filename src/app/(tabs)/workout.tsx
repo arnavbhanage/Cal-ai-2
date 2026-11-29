@@ -9,6 +9,7 @@ import { groupsLeft, workoutDaysLogged, workoutGroups, workoutWeek, type GroupLo
 import { EntrySheet } from '../../ui/EntrySheet';
 import { ActionButton } from '../../ui/FormField';
 import { MetricCard } from '../../ui/MetricCard';
+import { WorkoutGroupIcon } from '../../ui/WorkoutGroupIcon';
 import { useThemedStyles } from '../../ui/ThemeProvider';
 import type { AppTheme } from '../../ui/theme';
 
@@ -130,8 +131,9 @@ export default function WorkoutScreen() {
             }}
             style={[styles.group, checked && styles.checked]}
           >
-            {checked && <Check size={18} color={theme.colors.accent} />}
+            <WorkoutGroupIcon group={group} color={checked ? theme.colors.accent : theme.colors.muted} />
             <Text style={styles.label}>{group === 'Arms' ? 'Arms (extra day)' : group}</Text>
+            {checked && <View style={styles.checkmark}><Check size={12} color={theme.colors.accent} /></View>}
           </Pressable>;
         })}
       </View>
@@ -160,13 +162,14 @@ export default function WorkoutScreen() {
 }
 
 const makeStyles = (theme: AppTheme) => StyleSheet.create({
-  content: { padding: theme.spacing.lg, paddingTop: theme.spacing.xxl, paddingBottom: 130, gap: theme.spacing.lg },
+  content: { padding: theme.spacing.lg, paddingTop: theme.spacing.md, paddingBottom: 130, gap: theme.spacing.lg },
   title: { color: theme.colors.text, fontSize: theme.typography.size.title, fontWeight: '700' },
   heading: { color: theme.colors.text, fontSize: theme.typography.size.section, fontWeight: '600' },
   body: { color: theme.colors.muted, fontSize: theme.typography.size.body, lineHeight: theme.typography.lineHeight.body },
   groups: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
   group: { minHeight: theme.size.touch, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.md, borderWidth: theme.border.hairline, borderColor: theme.colors.border, backgroundColor: theme.colors.surface },
   checked: { backgroundColor: theme.colors.elevated, borderColor: theme.colors.accent },
+  checkmark: { position: 'absolute', top: 3, right: 3 },
   label: { color: theme.colors.text, fontSize: theme.typography.size.body },
   summary: { gap: theme.spacing.sm, padding: theme.spacing.md, borderRadius: theme.radius.md, backgroundColor: theme.colors.surface },
   error: { color: theme.colors.danger, fontSize: theme.typography.size.body },

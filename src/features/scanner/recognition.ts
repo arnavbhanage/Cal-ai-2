@@ -18,7 +18,7 @@ async function requestRecognition(uri: string): Promise<RecognizedFood[]> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20_000);
   try {
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       signal: controller.signal,
@@ -42,7 +42,8 @@ async function requestRecognition(uri: string): Promise<RecognizedFood[]> {
     if (response.status === 429) throw new Error('Gemini free-tier quota is exhausted. Try again later or log manually.');
     if (!response.ok) throw new Error(`Gemini request failed (${response.status})`);
     const body = await response.json();
-    const content = body?.candidates?.[0]?.content?.parts?.[0]?.text;
+    const parts: unknown = body?.candidates?.[0]?.content?.parts;
+    const content = Array.isArray(parts) ? parts.find(part => !part?.thought && typeof part?.text === 'string')?.text : undefined;
     if (typeof content !== 'string') throw new Error('Gemini returned no food results');
     return parseRecognition(JSON.parse(content));
   } catch (error) {

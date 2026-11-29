@@ -11,12 +11,12 @@ import { ActionButton } from '../../ui/FormField';
 import { EntrySheet } from '../../ui/EntrySheet';
 import { MetricCard } from '../../ui/MetricCard';
 import { WeightChart } from '../../ui/WeightChart';
+import { WeightChange } from '../../ui/WeightChange';
 import type { AppTheme } from '../../ui/theme';
 import { useThemedStyles } from '../../ui/ThemeProvider';
 
 type Snapshot = Awaited<ReturnType<typeof loadDashboard>>;
 const number = (value: number) => Math.round(value).toLocaleString();
-const signedWeight = (value: number | null) => value === null ? 'No comparison yet' : `${value > 0 ? '+' : ''}${value.toFixed(1)} kg`;
 
 export default function DashboardScreen() {
   const { theme, styles } = useThemedStyles(makeStyles);
@@ -88,9 +88,9 @@ export default function DashboardScreen() {
       <View style={styles.section}>
         <View style={styles.sectionHeader}><Text style={styles.heading}>Weight trend</Text><ChevronRight size={18} color={theme.colors.muted} /></View>
         <View style={styles.panel}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Open weight details" onPress={() => router.push('/progress')} style={styles.weightHeader}><Text style={styles.hero}>{weight?.current === null ? 'No weight' : `${weight?.current.toFixed(1)} kg`}</Text><Text style={styles.muted}>{signedWeight(weight?.change ?? null)} overall</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityHint="Opens weight details" onPress={() => router.push('/progress')} style={styles.weightHeader}><Text style={styles.hero}>{weight?.current === null ? 'No weight' : `${weight?.current.toFixed(1)} kg`}</Text><Text style={styles.muted}><WeightChange value={weight?.change ?? null} />{weight?.change != null ? ' overall' : ''}</Text></Pressable>
           <WeightChart points={snapshot.weights.slice(-30)} startingWeight={profile.starting_weight_kg} targetWeight={profile.target_weight_kg} />
-          <Text style={styles.muted}>7-day average: {weight?.weekAverage === null ? 'Not enough entries' : `${weight?.weekAverage.toFixed(1)} kg`} · Previous week: {signedWeight(weight?.weeklyChange ?? null)}</Text>
+          <Text style={styles.muted}>7-day average: {weight?.weekAverage === null ? 'Not enough entries' : `${weight?.weekAverage.toFixed(1)} kg`} · Previous week: <WeightChange value={weight?.weeklyChange ?? null} /></Text>
         </View>
       </View>
       <View style={styles.grid}>
@@ -105,8 +105,7 @@ export default function DashboardScreen() {
       <Text style={styles.muted}>Estimated maintenance: {profile.maintenance_calories === null ? 'Not available' : `${number(profile.maintenance_calories)} kcal/day`}</Text>
       <View style={styles.section}><Text style={styles.heading}>Quick actions</Text>
         <View style={styles.grid}>
-          <View style={styles.gridItem}><ActionButton label="Add food" onPress={() => router.push('/(tabs)/food?entry=manual')} /></View>
-          <View style={styles.gridItem}><ActionButton label="Scan food" variant="secondary" onPress={() => router.push('/scan')} /></View>
+          <View style={styles.gridItem}><ActionButton label="Add food" onPress={() => router.push('/(tabs)/food?entry=menu')} /></View>
           <View style={styles.gridItem}><ActionButton label="Log weight" variant="secondary" onPress={() => { setError(''); setWeightInput(weight?.current?.toString() ?? ''); setWeightSheet(true); }} /></View>
           <View style={styles.gridItem}><ActionButton label="Log workout" variant="secondary" onPress={() => router.push('/(tabs)/workout')} /></View>
         </View>
@@ -119,7 +118,7 @@ export default function DashboardScreen() {
 }
 
 const makeStyles = (theme: AppTheme) => StyleSheet.create({
-  content: { padding: theme.spacing.lg, paddingTop: theme.spacing.xl, paddingBottom: 130, gap: theme.spacing.lg },
+  content: { padding: theme.spacing.lg, paddingTop: theme.spacing.sm, paddingBottom: 130, gap: theme.spacing.lg },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   eyebrow: { color: theme.colors.accent, fontSize: theme.typography.size.caption, fontWeight: '700', letterSpacing: 1.5 },
   title: { color: theme.colors.text, fontSize: theme.typography.size.title, lineHeight: theme.typography.lineHeight.title, fontWeight: '700' },

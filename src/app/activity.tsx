@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { lastStepSync, listStepDays, recordSteps, type StepDay } from '../db/activity';
+import { lastStepSync, listDistanceDays, listStepDays, recordSteps, type StepDay } from '../db/activity';
 import { healthConnectStatus, openHealthSettings, requestStepAccess, syncRecentSteps } from '../features/activity/healthConnect';
 import { stepTrends } from '../features/activity/stepTrends';
 import { ActionButton, FormField } from '../ui/FormField';
@@ -15,6 +15,7 @@ const localDate = (date: Date) => [date.getFullYear(), String(date.getMonth() + 
 export default function ActivityScreen() {
   const { styles } = useThemedStyles(makeStyles);
   const [days, setDays] = useState<StepDay[]>([]);
+  const [distances, setDistances] = useState<Awaited<ReturnType<typeof listDistanceDays>>>([]);
   const [today, setToday] = useState('');
   const [range, setRange] = useState<7 | 30>(7);
   const [selectedDate, setSelectedDate] = useState('');
@@ -31,8 +32,9 @@ export default function ActivityScreen() {
       const current = new Date();
       const start = new Date(current); start.setDate(current.getDate() - 29);
       const currentDate = localDate(current);
-      const [history, synced] = await Promise.all([listStepDays(localDate(start), currentDate), lastStepSync()]);
+      const [history, synced, distance] = await Promise.all([listStepDays(localDate(start), currentDate), lastStepSync(), listDistanceDays(localDate(start), currentDate)]);
       setDays(history); setLastSync(synced); setToday(currentDate);
+      setDistances(distance);
       setDate(value => value || currentDate);
       setSelectedDate(value => value || currentDate);
       try {
@@ -56,6 +58,7 @@ export default function ActivityScreen() {
   });
   const trends = stepTrends(observations, today);
   const selected = days.find(day => day.local_date === selectedDate);
+  const selectedDistance = distances.find(day => day.local_date === selectedDate)?.meters;
   const calendar = today ? Array.from({ length: range }, (_, index) => {
     const day = new Date(`${today}T12:00:00`); day.setDate(day.getDate() - range + 1 + index);
     return localDate(day);
@@ -81,13 +84,14 @@ export default function ActivityScreen() {
       })}
     </ScrollView>
     <Text style={styles.muted}>{selectedDate}: {selected ? `${selected.steps.toLocaleString()} steps · ${selected.source === 'health_connect' ? 'Health Connect' : 'Manual'}${selected.goal === null ? '' : ` · goal ${selected.goal.toLocaleString()}`}` : 'No recorded data'}</Text>
+    {selectedDistance !== undefined && <Text style={styles.muted}>Recorded distance · {(selectedDistance / 1000).toFixed(2)} km</Text>}
     <Text style={styles.heading}>Health Connect</Text>
     <Text style={styles.muted}>{connected ? 'Step access granted' : available ? 'Step access off' : 'Unavailable in this build or device'}</Text>
     <Text style={styles.muted}>Last successful sync: {lastSync ? new Date(lastSync).toLocaleString() : 'Never'}</Text>
-    <Text style={styles.muted}>Steps stay on this device. You can revoke access in Health Connect settings.</Text>
+    <Text style={styles.muted}>Steps and recorded distance stay on this device. In Google Fit, enable sync with Health Connect and allow Fit to write the data you want to see here.</Text>
     {!connected && <ActionButton label="Connect Health Connect" onPress={() => { void run(async () => { if (!await requestStepAccess()) throw new Error('Step permission was denied'); setMessage('Step access granted'); }); }} />}
     {available && <ActionButton label="Health Connect settings" variant="secondary" onPress={() => { void run(openHealthSettings); }} />}
-    {connected && <ActionButton label="Sync last 7 days" onPress={() => { void run(async () => { const result = await syncRecentSteps(); setMessage(`Updated ${result.updated} days, ${result.missing} without data${result.errors.length ? `, ${result.errors.length} failed` : ''}`); }); }} busy={busy} />}
+    {connected && <ActionButton label="Sync last 7 days" onPress={() => { void run(async () => { const result = await syncRecentSteps(); setMessage(`Updated ${result.updated} step days, ${result.missing} without data${result.errors.length ? `, ${result.errors.length} skipped after errors` : ''}${result.distance ? ` · Updated ${result.distance.updated} distance days` : ''}`); }); }} busy={busy} />}
     <Text style={styles.heading}>Manual fallback</Text>
     <FormField label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} />
     <FormField label="Steps" value={steps} onChangeText={setSteps} keyboardType="numeric" />

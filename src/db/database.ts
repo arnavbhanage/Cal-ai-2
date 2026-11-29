@@ -67,6 +67,10 @@ const migrations = [
      muscle_group TEXT NOT NULL CHECK(muscle_group IN ('Chest','Tricep','Bicep','Back','Shoulder','Legs','Abs','Arms')),
      PRIMARY KEY(local_date, muscle_group)
    );`,
+  `CREATE TABLE distance_days (
+     local_date TEXT PRIMARY KEY NOT NULL,
+     meters REAL NOT NULL CHECK(meters >= 0)
+   );`,
 ];
 
 export async function openDatabase() {

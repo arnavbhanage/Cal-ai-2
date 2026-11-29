@@ -51,11 +51,18 @@ export async function setFoodFavorite(foodId: number, favorite: boolean) {
   await db.runAsync('UPDATE foods SET favorite=? WHERE id=?', favorite ? 1 : 0, foodId);
 }
 
-export async function updateSavedFood(foodId: number, name: string, serving: Omit<FoodServing, 'id' | 'food_id'>) {
-  if (!name.trim() || !serving.label.trim() || !Number.isFinite(serving.calories) || serving.calories < 0) throw new Error('Invalid food');
+export async function updateSavedFood(foodId: number, servingId: number, name: string, serving: Omit<FoodServing, 'id' | 'food_id'>) {
+  const amounts = [serving.calories, serving.protein, serving.carbs, serving.fat, serving.fiber];
+  if (!name.trim() || !serving.label.trim() || amounts.some(value => value !== null && (!Number.isFinite(value) || value < 0))) throw new Error('Check the food name, serving and nutrients.');
   const db = await openDatabase();
   await db.withExclusiveTransactionAsync(async (transaction) => {
     await transaction.runAsync('UPDATE foods SET name=? WHERE id=?', name.trim(), foodId);
-    await transaction.runAsync('UPDATE food_servings SET label=?,grams=?,calories=?,protein=?,carbs=?,fat=?,fiber=? WHERE food_id=?', serving.label, serving.grams, serving.calories, serving.protein, serving.carbs, serving.fat, serving.fiber, foodId);
+    const updated = await transaction.runAsync('UPDATE food_servings SET label=?,grams=?,calories=?,protein=?,carbs=?,fat=?,fiber=? WHERE id=? AND food_id=?', serving.label.trim(), serving.grams, serving.calories, serving.protein, serving.carbs, serving.fat, serving.fiber, servingId, foodId);
+    if (updated.changes !== 1) throw new Error('The saved food no longer exists.');
   });
+}
+
+export async function deleteSavedFood(foodId: number) {
+  const db = await openDatabase();
+  await db.runAsync('DELETE FROM foods WHERE id=?', foodId);
 }

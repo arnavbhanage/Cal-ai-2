@@ -66,3 +66,14 @@ export async function duplicateMealEntry(id: number, targetDate: string) {
   if (!source) throw new Error('Meal entry not found');
   return addMealEntry({ ...source, local_date: targetDate });
 }
+
+export async function duplicateMeal(meal: Meal, sourceDate: string, targetDate: string) {
+  if (sourceDate === targetDate) throw new Error('Choose a different date');
+  const db = await openDatabase();
+  await db.runAsync(
+    `INSERT INTO meal_entries(local_date,meal,food_name,serving_label,quantity,calories,protein,carbs,fat,fiber,source,notes)
+     SELECT ?,meal,food_name,serving_label,quantity,calories,protein,carbs,fat,fiber,source,notes
+     FROM meal_entries WHERE local_date=? AND meal=? ORDER BY id`,
+    targetDate, sourceDate, meal,
+  );
+}

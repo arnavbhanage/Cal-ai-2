@@ -44,3 +44,17 @@ export async function lastStepSync() {
   const row = await db.getFirstAsync<{ synced_at: string | null }>('SELECT MAX(synced_at) AS synced_at FROM step_days');
   return row?.synced_at ?? null;
 }
+
+export async function recordDistance(date: string, meters: number) {
+  if (!Number.isFinite(meters) || meters < 0) throw new Error('Invalid recorded distance');
+  const db = await openDatabase();
+  await db.runAsync('INSERT INTO distance_days(local_date,meters) VALUES(?,?) ON CONFLICT(local_date) DO UPDATE SET meters=excluded.meters', date, meters);
+}
+
+export async function listDistanceDays(from: string, to: string) {
+  const db = await openDatabase();
+  return db.getAllAsync<{ local_date: string; meters: number }>(
+    'SELECT local_date, meters FROM distance_days WHERE local_date BETWEEN ? AND ? ORDER BY local_date',
+    from, to,
+  );
+}

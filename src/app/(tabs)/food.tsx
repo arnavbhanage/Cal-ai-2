@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
-import { addMealEntry, deleteMealEntry, duplicateMealEntry, mealsForDate, updateMealEntry, type Meal, type MealEntry } from '../../db/diary';
+import { Alert, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { addMealEntry, deleteMealEntry, duplicateMeal, duplicateMealEntry, mealsForDate, updateMealEntry, type Meal, type MealEntry } from '../../db/diary';
 import { getGoal } from '../../db/goals';
 import { recentMeals } from '../../db/nutritionHistory';
 import { localDay } from '../../core/localDay';
 import { scaleServing } from '../../features/nutrition/serving';
+import { findFoodReference } from '../../features/nutrition/references';
+import { EntrySheet } from '../../ui/EntrySheet';
 import { ActionButton, FormField } from '../../ui/FormField';
 import { ChoiceChip } from '../../ui/ChoiceChip';
 import type { AppTheme } from '../../ui/theme';
@@ -15,13 +18,24 @@ const meals: Meal[] = ['breakfast', 'lunch', 'dinner', 'snacks'];
 
 export default function FoodScreen() {
   const { styles } = useThemedStyles(makeStyles);
+  const { bottom } = useSafeAreaInsets();
   const router = useRouter();
-  const { entry, date: requestedDate } = useLocalSearchParams<{ entry?: string; date?: string }>();
+  const { entry, date: requestedDate, meal: requestedMeal } = useLocalSearchParams<{ entry?: string; date?: string; meal?: Meal }>();
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const manualFormY = useRef<number | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
+  const openManualForm = useCallback(() => {
+    setManualOpen(true);
+    if (manualFormY.current !== null) {
+      scrollRef.current?.scrollTo({ y: Math.max(0, manualFormY.current - 8), animated: true });
+    }
+  }, []);
   const [day, setDay] = useState(new Date());
   const [entries, setEntries] = useState<MealEntry[]>([]);
   const [recent, setRecent] = useState<MealEntry[]>([]);
   const [calorieGoal, setCalorieGoal] = useState<number | null>(null);
+  const [macroGoals, setMacroGoals] = useState<(number | null)[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<MealEntry | null>(null);
@@ -30,11 +44,15 @@ export default function FoodScreen() {
   const [protein, setProtein] = useState('');
   const [carbs, setCarbs] = useState('');
   const [fat, setFat] = useState('');
+  const [fiber, setFiber] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [serving, setServing] = useState('serving');
   const [notes, setNotes] = useState('');
   const [meal, setMeal] = useState<Meal>('breakfast');
   const [openMeals, setOpenMeals] = useState<Meal[]>(meals);
+  const [copy, setCopy] = useState<{ group: Meal; date: string; destination: string } | null>(null);
+  const [copyError, setCopyError] = useState('');
+  const reference = findFoodReference(name);
   const date = localDay(day).date;
   const total = entries.reduce((sum, item) => sum + item.calories, 0);
   const macro = (key: 'protein' | 'carbs' | 'fat') => {
@@ -54,8 +72,12 @@ export default function FoodScreen() {
 
   const refresh = useCallback(async () => {
     try {
-      const [meals, goal, previous] = await Promise.all([mealsForDate(date), getGoal('calories', date), recentMeals()]);
+      const [meals, goal, previous, ...macros] = await Promise.all([
+        mealsForDate(date), getGoal('calories', date), recentMeals(),
+        getGoal('protein', date), getGoal('carbs', date), getGoal('fat', date),
+      ]);
       setEntries(meals); setCalorieGoal(goal?.amount ?? null); setRecent(previous);
+      setMacroGoals(macros.map(target => target?.amount ?? null));
       setError(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load meals');
@@ -64,18 +86,29 @@ export default function FoodScreen() {
 
   useFocusEffect(useCallback(() => { void refresh(); }, [refresh]));
   useFocusEffect(useCallback(() => {
-    if (entry !== 'manual') return;
-    const timer = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 150);
+    if (entry !== 'manual' && entry !== 'menu') return;
+    const timer = setTimeout(() => {
+      if (entry === 'menu') {
+        setMenuOpen(true);
+      } else {
+        if (requestedMeal && meals.includes(requestedMeal)) setMeal(requestedMeal);
+        openManualForm();
+      }
+      router.setParams({ entry: '' });
+    }, 0);
     return () => clearTimeout(timer);
-  }, [entry]));
+  }, [entry, requestedMeal, openManualForm, router]));
 
   function resetForm() {
+    setManualOpen(false);
+    manualFormY.current = null;
     setEditing(null);
     setName('');
     setCalories('');
     setProtein('');
     setCarbs('');
     setFat('');
+    setFiber('');
     setQuantity('1');
     setServing('serving');
     setNotes('');
@@ -88,11 +121,12 @@ export default function FoodScreen() {
     setProtein(entry.protein === null ? '' : String(entry.protein / entry.quantity));
     setCarbs(entry.carbs === null ? '' : String(entry.carbs / entry.quantity));
     setFat(entry.fat === null ? '' : String(entry.fat / entry.quantity));
+    setFiber(entry.fiber === null ? '' : String(entry.fiber / entry.quantity));
     setQuantity(String(entry.quantity));
     setServing(entry.serving_label);
     setNotes(entry.notes ?? '');
     setMeal(entry.meal);
-    scrollRef.current?.scrollToEnd({ animated: true });
+    openManualForm();
   }
 
   async function save() {
@@ -104,13 +138,13 @@ export default function FoodScreen() {
       return;
     }
     const optional = (value: string) => value.trim() ? Number(value) : null;
-    const macros = [protein, carbs, fat].map(optional);
+    const macros = [protein, carbs, fat, fiber].map(optional);
     if (macros.some((value) => value !== null && (!Number.isFinite(value) || value < 0))) {
       setError('Macros must be nonnegative numbers');
       return;
     }
-    const nutrients = scaleServing({ calories: parsedCalories, protein: macros[0], carbs: macros[1], fat: macros[2], fiber: null }, parsedQuantity);
-    const entry = { local_date: date, meal, food_name: name.trim(), serving_label: serving.trim() || 'serving', quantity: parsedQuantity, ...nutrients, source: 'manual', notes: notes.trim() || null };
+    const nutrients = scaleServing({ calories: parsedCalories, protein: macros[0], carbs: macros[1], fat: macros[2], fiber: macros[3] }, parsedQuantity);
+    const entry = { local_date: date, meal, food_name: name.trim(), serving_label: serving.trim() || 'serving', quantity: parsedQuantity, ...nutrients, source: editing?.source ?? 'manual', notes: notes.trim() || null };
     setBusy(true);
     try {
       if (editing) await updateMealEntry(editing.id, entry);
@@ -130,14 +164,34 @@ export default function FoodScreen() {
   }
   async function addRecent(item: MealEntry) {
     if (busy) return;
+    setMenuOpen(false);
     setBusy(true);
     try { await duplicateMealEntry(item.id, date); await refresh(); }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not add recent food'); }
     finally { setBusy(false); }
   }
 
+  async function copyMeal() {
+    if (!copy || busy) return;
+    const target = new Date(`${copy.destination}T12:00:00`);
+    if (!Number.isFinite(target.getTime()) || localDay(target).date !== copy.destination || copy.date === copy.destination) {
+      setCopyError('Enter a different date in YYYY-MM-DD format.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await duplicateMeal(copy.group, copy.date, copy.destination);
+      setCopy(null);
+      setDay(target);
+    } catch (cause) {
+      setCopyError(cause instanceof Error ? cause.message : 'Could not copy meal.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <ScrollView ref={scrollRef} contentContainerStyle={styles.content}>
+    <ScrollView ref={scrollRef} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={styles.eyebrow}>NUTRITION DIARY</Text>
       <Text accessibilityRole="header" style={styles.title}>Food</Text>
       <Text style={styles.muted}>A clear view of what you logged today.</Text>
@@ -153,16 +207,10 @@ export default function FoodScreen() {
         {calorieGoal !== null && entries.length > 0 && <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${Math.min(total / Math.max(1, calorieGoal), 1) * 100}%` }]} /></View>}
       </View>
       <View style={styles.macroGrid}>
-        {([['Protein', proteinTotal], ['Carbs', carbTotal], ['Fat', fatTotal]] as const).map(([label, data]) => <View key={label} style={styles.macro}><Text style={styles.macroLabel}>{label}</Text><Text style={styles.macroValue}>{data.value === null ? '—' : `${Math.round(data.value)} g`}</Text><Text style={styles.macroDetail}>{data.known}/{entries.length} known</Text></View>)}
+        {([['Protein', proteinTotal], ['Carbs', carbTotal], ['Fat', fatTotal]] as const).map(([label, data], index) => <View key={label} style={styles.macro}><Text style={styles.macroLabel}>{label}</Text><Text style={styles.macroValue}>{data.value === null ? '—' : `${Math.round(data.value)} g`}</Text><Text style={styles.macroDetail}>{macroGoals[index] == null ? `${data.known}/${entries.length} known` : `Target ${macroGoals[index]} g`}</Text></View>)}
       </View>
       <Text style={styles.muted}>{entries.length} food {entries.length === 1 ? 'entry' : 'entries'} logged. Unknown macros remain uncounted.</Text>
-      <View style={styles.methodGrid}>
-        <View style={styles.method}><ActionButton label="Food photo" onPress={() => router.push('/scan')} /></View>
-        <View style={styles.method}><ActionButton label="Barcode" variant="secondary" onPress={() => router.push('/barcode')} /></View>
-        <View style={styles.method}><ActionButton label="Manual entry" variant="secondary" onPress={() => scrollRef.current?.scrollToEnd({ animated: true })} /></View>
-        <View style={styles.method}><ActionButton label="History" variant="secondary" onPress={() => router.push('/nutrition-history')} /></View>
-        <View style={styles.method}><ActionButton label="Saved foods" variant="secondary" onPress={() => router.push({ pathname: '/saved-foods', params: { date } })} /></View>
-      </View>
+      <ActionButton label="Add food" onPress={() => setMenuOpen(true)} />
       {meals.map((group) => (
         <View key={group} style={styles.group}>
           <Pressable accessibilityRole="button" accessibilityLabel={`${group}, ${openMeals.includes(group) ? 'collapse' : 'expand'}`} onPress={() => setOpenMeals(current => current.includes(group) ? current.filter(item => item !== group) : [...current, group])} style={styles.row}><Text style={styles.groupTitle}>{group[0].toUpperCase() + group.slice(1)}</Text><Text style={styles.muted}>{Math.round(entries.filter(item => item.meal === group).reduce((sum, item) => sum + item.calories, 0))} kcal {openMeals.includes(group) ? '⌃' : '⌄'}</Text></Pressable>
@@ -177,29 +225,72 @@ export default function FoodScreen() {
             </View>
           ))}
           {openMeals.includes(group) && !entries.some((entry) => entry.meal === group) && <Text style={styles.empty}>No foods logged</Text>}
+          {openMeals.includes(group) && entries.some(item => item.meal === group) && <ActionButton label="Copy meal" variant="ghost" onPress={() => {
+            const next = new Date(day);
+            next.setDate(day.getDate() + 1);
+            setCopyError('');
+            setCopy({ group, date, destination: localDay(next).date });
+          }} />}
         </View>
       ))}
-      <Text style={styles.groupTitle}>Recently logged</Text>
-      {recent.length === 0 ? <Text style={styles.muted}>Foods you log will appear here for quick reuse.</Text> : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recentRow}>{recent.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Add ${item.food_name} again`} onPress={() => { void addRecent(item); }} style={styles.recentCard}><Text style={styles.entryText} numberOfLines={2}>{item.food_name}</Text><Text style={styles.muted}>{Math.round(item.calories)} kcal · Add again</Text></Pressable>)}</ScrollView>}
-      <Text style={styles.groupTitle}>{editing ? 'Edit food' : 'Add food'}</Text>
+      {manualOpen && <>
+      <Text style={styles.groupTitle} onLayout={event => {
+        const firstLayout = manualFormY.current === null;
+        manualFormY.current = event.nativeEvent.layout.y;
+        if (firstLayout) openManualForm();
+      }}>{editing ? 'Edit food' : 'Manual entry'}</Text>
       <View style={styles.mealChoices}>{meals.map((option) => <ChoiceChip key={option} label={option[0].toUpperCase() + option.slice(1)} selected={meal === option} onPress={() => setMeal(option)} />)}</View>
       <FormField label="Food name" value={name} onChangeText={setName} />
+      {reference && !editing && !calories.trim() && <ActionButton label={`Use ${reference.label} estimate`} variant="ghost" onPress={() => {
+        setServing('100 g');
+        setCalories(String(reference.per100g.calories));
+        setProtein(reference.per100g.protein?.toString() ?? '');
+        setCarbs(reference.per100g.carbs?.toString() ?? '');
+        setFat(reference.per100g.fat?.toString() ?? '');
+        setFiber(reference.per100g.fiber?.toString() ?? '');
+        setNotes(`Estimated from ${reference.source} · ${reference.url}`);
+      }} />}
+      {reference && !editing && <Text style={styles.muted} onPress={() => { void Linking.openURL(reference.url); }}>{reference.source} · {reference.per100g.calories} kcal per 100 g</Text>}
       <FormField label="Calories per serving" value={calories} onChangeText={setCalories} keyboardType="decimal-pad" />
       <FormField label="Serving size" value={serving} onChangeText={setServing} placeholder="e.g. 1 bowl or 100 g" />
       <FormField label="Quantity" value={quantity} onChangeText={setQuantity} keyboardType="decimal-pad" />
       <FormField label="Protein (optional)" value={protein} onChangeText={setProtein} keyboardType="decimal-pad" />
       <FormField label="Carbs (optional)" value={carbs} onChangeText={setCarbs} keyboardType="decimal-pad" />
       <FormField label="Fat (optional)" value={fat} onChangeText={setFat} keyboardType="decimal-pad" />
+      <FormField label="Fiber (optional)" value={fiber} onChangeText={setFiber} keyboardType="decimal-pad" />
       <FormField label="Notes (optional)" value={notes} onChangeText={setNotes} />
-      {error && <Text style={styles.error}>{error}</Text>}
-      <ActionButton label={editing ? 'Save changes' : 'Add food'} onPress={() => { void save(); }} busy={busy} />
-      {editing && <ActionButton label="Cancel edit" onPress={resetForm} />}
+      <ActionButton label={editing ? 'Save changes' : 'Save food'} onPress={() => { void save(); }} busy={busy} />
+      <ActionButton label="Cancel" variant="ghost" onPress={() => { resetForm(); setError(null); }} />
+      </>}
+      {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
+      <Modal visible={menuOpen} transparent animationType="slide" onRequestClose={() => setMenuOpen(false)} statusBarTranslucent>
+        <View style={styles.menuOverlay}>
+          <Pressable style={styles.scrim} accessibilityRole="button" accessibilityLabel="Close food menu" onPress={() => setMenuOpen(false)} />
+          <View style={styles.menuSheet} accessibilityViewIsModal>
+            <ScrollView contentContainerStyle={[styles.menuContent, { paddingBottom: Math.max(bottom, 24) }]}>
+              <Text accessibilityRole="header" style={styles.groupTitle}>Add food</Text>
+              <ActionButton label="Manual entry" variant="secondary" onPress={() => { setMenuOpen(false); openManualForm(); }} />
+              <ActionButton label="Food photo" variant="secondary" onPress={() => { setMenuOpen(false); router.push({ pathname: '/scan', params: { date, meal } }); }} />
+              <ActionButton label="Barcode" variant="secondary" onPress={() => { setMenuOpen(false); router.push({ pathname: '/barcode', params: { date, meal } }); }} />
+              <ActionButton label="Saved foods" variant="secondary" onPress={() => { setMenuOpen(false); router.push({ pathname: '/saved-foods', params: { date } }); }} />
+              {recent.length > 0 && <>
+                <Text style={styles.groupTitle}>Recently logged</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recentRow}>
+                  {recent.map(item => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Add ${item.food_name} again`} onPress={() => { void addRecent(item); }} style={styles.recentCard}><Text style={styles.entryText} numberOfLines={2}>{item.food_name}</Text><Text style={styles.muted}>{Math.round(item.calories)} kcal · Add again</Text></Pressable>)}
+                </ScrollView>
+              </>}
+              <ActionButton label="Nutrition history" variant="ghost" onPress={() => { setMenuOpen(false); router.push('/nutrition-history'); }} />
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+      <EntrySheet visible={copy !== null} title="Copy meal" label="Destination date" hint="YYYY-MM-DD" value={copy?.destination ?? ''} onChangeText={destination => setCopy(current => current && { ...current, destination })} onClose={() => setCopy(null)} onSave={() => { void copyMeal(); }} busy={busy} error={copyError || undefined} />
     </ScrollView>
   );
 }
 
 const makeStyles = (theme: AppTheme) => StyleSheet.create({
-  content: { padding: theme.spacing.lg, paddingBottom: 120, gap: theme.spacing.md },
+  content: { padding: theme.spacing.lg, paddingTop: theme.spacing.md, paddingBottom: 120, gap: theme.spacing.md },
   eyebrow: { color: theme.colors.accent, fontSize: theme.typography.size.caption, fontWeight: '700', letterSpacing: 1.5 },
   title: { color: theme.colors.text, fontSize: theme.typography.size.title, fontWeight: '700' },
   hero: { color: theme.colors.text, fontSize: theme.typography.size.hero, fontWeight: '700' },
@@ -217,8 +308,10 @@ const makeStyles = (theme: AppTheme) => StyleSheet.create({
   macroLabel: { color: theme.colors.muted, fontSize: theme.typography.size.caption },
   macroValue: { color: theme.colors.text, fontSize: theme.typography.size.value, fontWeight: '700' },
   macroDetail: { color: theme.colors.muted, fontSize: theme.typography.size.caption },
-  methodGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
-  method: { width: '48%', flexGrow: 1 },
+  menuOverlay: { flex: 1, justifyContent: 'flex-end' },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.56)' },
+  menuSheet: { maxHeight: '80%', backgroundColor: theme.colors.surface, borderTopLeftRadius: theme.radius.lg, borderTopRightRadius: theme.radius.lg, borderColor: theme.colors.border, borderWidth: theme.border.hairline, overflow: 'hidden' },
+  menuContent: { padding: theme.spacing.lg, gap: theme.spacing.sm },
   mealChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
   recentRow: { gap: theme.spacing.sm },
   recentCard: { backgroundColor: theme.colors.surface, borderRadius: theme.radius.md, padding: theme.spacing.md, width: 150, gap: theme.spacing.xs },

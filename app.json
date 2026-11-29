@@ -2,21 +2,26 @@
   "expo": {
     "name": "Fitness Tracker",
     "slug": "personal-fitness-tracker",
-    "version": "0.1.0",
+    "version": "0.1.2",
     "platforms": [
       "android"
     ],
     "scheme": "fitnesstracker",
     "android": {
       "package": "com.bhana.fitnesstracker",
+      "versionCode": 3,
+      "allowBackup": false,
+      "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.SYSTEM_ALERT_WINDOW"],
       "permissions": [
-        "android.permission.health.READ_STEPS"
+        "android.permission.health.READ_STEPS",
+        "android.permission.health.READ_DISTANCE"
       ]
     },
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "react-native-health-connect",
+      "./scripts/with-health-connect.cjs",
+      "./scripts/with-windows-cmake.cjs",
       [
         "expo-build-properties",
         {

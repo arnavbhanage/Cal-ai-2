@@ -18,6 +18,7 @@ const backupTables = [
   'weight_entries',
   'step_days',
   'manual_step_days',
+  'distance_days',
   'notification_preferences',
   'barcode_products',
   'user_profile',
@@ -50,8 +51,9 @@ export function parseBackup(text: string) {
   }
 
   const entries = allTables.map(table => {
-    // The first version of JSON export shipped before the workout group log.
-    const rows = table === 'workout_group_logs' && !Object.hasOwn(tables, table) ? [] : tables[table];
+    // Older version-1 exports predate these tables.
+    const addedAfterV1 = table === 'workout_group_logs' || table === 'distance_days';
+    const rows = addedAfterV1 && !Object.hasOwn(tables, table) ? [] : tables[table];
     if (!Array.isArray(rows) || !rows.every(isRecord)) {
       throw new Error(`Missing or invalid records for ${table}.`);
     }

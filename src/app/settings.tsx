@@ -6,7 +6,7 @@ import { ActionButton, FormField } from '../ui/FormField';
 import type { AppTheme } from '../ui/theme';
 import { useTheme, useThemedStyles } from '../ui/ThemeProvider';
 import { useProfile } from '../features/profile/ProfileContext';
-import { saveBackup } from '../features/backup/saveBackup';
+import { saveBackup, saveCsvExports } from '../features/backup/saveBackup';
 import { RestoreBackupButton } from '../features/backup/RestoreBackupButton';
 import { getCurrentWeight, resetProfile, updateProfile } from '../db/profile';
 import { getGoal, setGoal } from '../db/goals';
@@ -36,7 +36,7 @@ export default function SettingsScreen() {
   const [fatGoal, setFatGoal] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const [exporting, setExporting] = useState<'json' | 'csv' | null>(null);
   const [backupMessage, setBackupMessage] = useState('');
   useFocusEffect(useCallback(() => { void getCurrentWeight().then(value => { if (value !== null) setWeight(String(value)); }); }, []));
   useFocusEffect(useCallback(() => {
@@ -75,16 +75,21 @@ export default function SettingsScreen() {
     ]);
   }
 
-  async function exportData() {
+  async function exportData(format: 'json' | 'csv') {
     if (exporting) return;
-    setExporting(true);
+    setExporting(format);
     setBackupMessage('');
     try {
-      if (await saveBackup()) setBackupMessage('Backup saved');
+      if (format === 'json') {
+        if (await saveBackup()) setBackupMessage('Backup saved');
+      } else {
+        const count = await saveCsvExports();
+        if (count) setBackupMessage(`${count} CSV files saved`);
+      }
     } catch (cause) {
       setBackupMessage(cause instanceof Error ? cause.message : 'Could not save backup');
     } finally {
-      setExporting(false);
+      setExporting(null);
     }
   }
 
@@ -119,9 +124,10 @@ export default function SettingsScreen() {
     <View style={styles.section}>
       <Text style={styles.heading}>Data backup</Text>
       <Text style={styles.muted}>Save a JSON copy of your fitness data to a folder you choose. The file contains personal information.</Text>
-      <ActionButton label="Export JSON backup" variant="secondary" onPress={() => { void exportData(); }} busy={exporting} />
+      <ActionButton label="Export JSON backup" variant="secondary" onPress={() => { void exportData('json'); }} busy={exporting === 'json'} disabled={exporting === 'csv'} />
+      <ActionButton label="Export CSV files" variant="secondary" onPress={() => { void exportData('csv'); }} busy={exporting === 'csv'} disabled={exporting === 'json'} />
       {!!backupMessage && <Text accessibilityRole="alert" style={styles.message}>{backupMessage}</Text>}
-      <RestoreBackupButton disabled={busy || exporting} onRestored={() => router.dismissTo('/')} />
+      <RestoreBackupButton disabled={busy || exporting !== null} onRestored={() => router.dismissTo('/')} />
     </View>
     <Text style={styles.muted}>Fitness Tracker · version {appConfig.expo.version}</Text>
     <ActionButton label="Restart onboarding" variant="secondary" onPress={confirmReset} />

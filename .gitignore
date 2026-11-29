@@ -8,6 +8,8 @@ ios/
 !.env.example
 *.jks
 *.keystore
+*.p12
+*.dpapi
 *.apk
 *.aab
 npm-debug.log*

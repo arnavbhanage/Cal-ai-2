@@ -1,8 +1,9 @@
 import { localDay } from '../../core/localDay';
-import { recordSteps } from '../../db/activity';
+import { recordDistance, recordSteps } from '../../db/activity';
 import { cacheDailyStepReads } from './stepSync';
 
 const stepPermission = { accessType: 'read', recordType: 'Steps' } as const;
+const distancePermission = { accessType: 'read', recordType: 'Distance' } as const;
 
 async function client() {
   try {
@@ -18,13 +19,17 @@ export async function healthConnectStatus() {
   if (status !== health.SdkAvailabilityStatus.SDK_AVAILABLE) return { available: false, granted: false };
   if (!(await health.initialize())) return { available: false, granted: false };
   const permissions = await health.getGrantedPermissions();
-  return { available: true, granted: permissions.some(permission => permission.accessType === 'read' && permission.recordType === 'Steps') };
+  return {
+    available: true,
+    granted: permissions.some(permission => permission.accessType === 'read' && permission.recordType === 'Steps'),
+    distanceGranted: permissions.some(permission => permission.accessType === 'read' && permission.recordType === 'Distance'),
+  };
 }
 
 export async function requestStepAccess() {
   const health = await client();
   if (await health.getSdkStatus() !== health.SdkAvailabilityStatus.SDK_AVAILABLE || !(await health.initialize())) throw new Error('Health Connect is unavailable on this device');
-  const permissions = await health.requestPermission([stepPermission]);
+  const permissions = await health.requestPermission([stepPermission, distancePermission]);
   return permissions.some(permission => permission.accessType === 'read' && permission.recordType === 'Steps');
 }
 
@@ -41,9 +46,20 @@ export async function readDailySteps(day: Date) {
     timeRangeFilter: { operator: 'between', startTime: start.toISOString(), endTime: end.toISOString() },
   });
   const count = result.COUNT_TOTAL;
-  if (count === null || count === undefined) return null;
+  // The native bridge converts a missing aggregate to zero. Origins distinguish it from a measured total.
+  if (count === null || count === undefined || (count === 0 && result.dataOrigins.length === 0)) return null;
   if (!Number.isSafeInteger(count) || count < 0) throw new Error('Health Connect returned an invalid step total');
   return count;
+}
+
+async function readDailyDistance(day: Date) {
+  const health = await client();
+  const { start, end } = localDay(day);
+  const result = await health.aggregateRecord({
+    recordType: 'Distance',
+    timeRangeFilter: { operator: 'between', startTime: start.toISOString(), endTime: end.toISOString() },
+  });
+  return result.dataOrigins.length === 0 ? null : result.DISTANCE.inMeters;
 }
 
 export async function syncRecentSteps(days = 7) {
@@ -58,5 +74,7 @@ export async function syncRecentSteps(days = 7) {
     day.setDate(current.getDate() - offset);
     dates.push({ date: localDay(day).date, day });
   }
-  return cacheDailyStepReads(dates, readDailySteps, (date, steps) => recordSteps(date, steps, 'health_connect', new Date().toISOString()));
+  const steps = await cacheDailyStepReads(dates, readDailySteps, (date, count) => recordSteps(date, count, 'health_connect', new Date().toISOString()));
+  const distance = status.distanceGranted ? await cacheDailyStepReads(dates, readDailyDistance, recordDistance) : null;
+  return { ...steps, distance };
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChoiceChip } from '../ui/ChoiceChip';
 import { ActionButton, FormField } from '../ui/FormField';
 import type { AppTheme } from '../ui/theme';
@@ -75,7 +76,7 @@ export default function OnboardingScreen() {
     catch (cause) { setHealthResult(cause instanceof Error ? cause.message : 'Health Connect unavailable. You can connect later.'); }
     finally { setBusy(false); }
   }
-  return <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+  return <SafeAreaView edges={['top', 'bottom']} style={styles.screen}><ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
     <View style={styles.top}><Text style={styles.brand}>FITNESS TRACKER</Text><Text style={styles.counter}>{step + 1} / {steps.length}</Text></View>
     <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: steps.length, now: step + 1 }} style={styles.track}><View style={[styles.fill, { width: `${(step + 1) / steps.length * 100}%` }]} /></View>
     <Text accessibilityRole="header" style={styles.title}>{steps[step]}</Text>
@@ -121,7 +122,7 @@ export default function OnboardingScreen() {
       <FormField label="Custom step goal" value={stepGoal} onChangeText={setStepGoal} keyboardType="numeric" suffix="steps" />
     </>}
     {step === 6 && <>
-      <Text style={styles.body}>Health Connect can share step totals stored on your phone, including data synced by Google Fit. This app asks only for Steps read access. You can skip now and connect from Activity later.</Text>
+      <Text style={styles.body}>Health Connect can share steps and recorded distance stored on your phone, including data synced by Google Fit. You can allow steps and choose whether to share distance. You can skip now and connect from Activity later.</Text>
       <ActionButton label="Connect Health Connect" onPress={() => { void connect(); }} busy={busy} />
       <Text style={styles.body}>{healthResult}</Text>
     </>}
@@ -138,11 +139,12 @@ export default function OnboardingScreen() {
       <View style={styles.half}><ActionButton label={step === steps.length - 1 ? 'Finish setup' : step === 6 ? 'Continue or skip' : 'Continue'} onPress={step === steps.length - 1 ? () => { void finish(); } : next} busy={busy} /></View>
     </View>
     {step === 0 && <RestoreBackupButton />}
-  </ScrollView>;
+  </ScrollView></SafeAreaView>;
 }
 
 const makeStyles = (theme: AppTheme) => StyleSheet.create({
-  content: { flexGrow: 1, backgroundColor: theme.colors.background, paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.xxl, paddingBottom: theme.spacing.xxl, gap: theme.spacing.md },
+  screen: { flex: 1, backgroundColor: theme.colors.background },
+  content: { flexGrow: 1, paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.lg, paddingBottom: theme.spacing.lg, gap: theme.spacing.md },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   brand: { color: theme.colors.accent, fontSize: theme.typography.size.caption, fontWeight: '700', letterSpacing: 2 },
   counter: { color: theme.colors.muted, fontSize: theme.typography.size.label },

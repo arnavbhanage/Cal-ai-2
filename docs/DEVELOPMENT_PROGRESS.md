@@ -1,8 +1,12 @@
 # Development progress
 
-Implementation has reached increment 59 of 70. The current Health Connect work is uncommitted and awaiting owner review. Earlier increments are present in the current branch history; this file does not assert that every planned behavior has been verified on a phone.
+The Android app includes onboarding, a local dashboard, nutrition tracking, Health Connect and manual activity, the simplified workout log, weekly goals, JSON backup and restore, and CSV export. Keep the current design while the owner prepares the UI brief.
 
-Current feature branch: `feature/health-connect`.
+The Android 0.1.1 build adds offline food composition examples for meal review, saved-food editing, full meal copies, barcode review and cached favorites, and optional Health Connect distance. See [Android setup](ANDROID_SETUP.md) for credentials, releases, upgrade signing, and data sources.
+
+The Android 14 emulator passed the signed upgrade from the previous test certificate with the profile, meal, and manual step records intact. It also passed offline launch, fresh installation, first-run JSON restore, CSV export, permissions for steps and distance, and preservation of manual steps after an empty Health Connect sync. TypeScript, lint, and 27 automated tests passed. Live Gemini validation requires the owner's API key. Google Fit data verification requires a device with recorded data.
+
+## Earlier increments
 
 Increment 1 bootstrapped an Android-only Expo SDK 58 app with TypeScript. A clean npm install from the lockfile, TypeScript check, Expo dependency check and Android Hermes bundle export passed on Windows with Node 24.21.0 and npm 11.19.0.
 
@@ -45,4 +49,4 @@ Read daily Health Connect aggregates using local day boundaries. Record missing 
 
 Gemini is optional. Confirm a free-tier project, eligible image model and credential design before enabling scans. A laptop proxy protects the key but needs the laptop online during a scan. Disclose photo processing and free-tier data use before upload. Check nutrition dataset redistribution terms before bundling data.
 
-Physical phone and standalone release checks are pending. The development APK uses Metro to load the app.
+Development builds use Metro. The signed private release bundle includes its JavaScript and SQLite migrations for offline startup.

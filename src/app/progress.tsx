@@ -10,6 +10,7 @@ import { ActionButton, FormField } from '../ui/FormField';
 import { ChoiceChip } from '../ui/ChoiceChip';
 import { MetricCard } from '../ui/MetricCard';
 import { WeightChart } from '../ui/WeightChart';
+import { WeightChange } from '../ui/WeightChange';
 import type { AppTheme } from '../ui/theme';
 import { useThemedStyles } from '../ui/ThemeProvider';
 
@@ -19,7 +20,6 @@ const validDate = (value: string) => {
   const parsed = new Date(`${value}T12:00:00`);
   return Number.isFinite(parsed.getTime()) && localDay(parsed).date === value;
 };
-const change = (value: number | null) => value === null ? 'No comparison' : `${value > 0 ? '+' : ''}${value.toFixed(1)} kg`;
 
 export default function ProgressScreen() {
   const { styles } = useThemedStyles(makeStyles);
@@ -74,8 +74,8 @@ export default function ProgressScreen() {
     <Text accessibilityRole="header" style={styles.title}>Weight progress</Text>
     <Text style={styles.muted}>Your entries and seven day trend.</Text>
     <View style={styles.grid}>
-      <View style={styles.half}><MetricCard label="Current" value={summary?.current === null || !summary ? 'No data' : `${summary.current.toFixed(1)} kg`} detail={`From start: ${change(summary?.change ?? null)}`} /></View>
-      <View style={styles.half}><MetricCard label="Weekly average" value={summary?.weekAverage === null || !summary ? 'No data' : `${summary.weekAverage.toFixed(1)} kg`} detail={`Versus prior week: ${change(summary?.weeklyChange ?? null)}`} /></View>
+      <View style={styles.half}><MetricCard label="Current" value={summary?.current === null || !summary ? 'No data' : `${summary.current.toFixed(1)} kg`} detail={<>From start: <WeightChange value={summary?.change ?? null} /></>} /></View>
+      <View style={styles.half}><MetricCard label="Weekly average" value={summary?.weekAverage === null || !summary ? 'No data' : `${summary.weekAverage.toFixed(1)} kg`} detail={<>Versus prior week: <WeightChange value={summary?.weeklyChange ?? null} /></>} /></View>
     </View>
     <View style={styles.ranges}>{([7, 30, 90, 'all'] as const).map(value => <View key={value} style={styles.range}><ChoiceChip label={value === 'all' ? 'All' : `${value} days`} selected={range === value} onPress={() => setRange(value)} /></View>)}</View>
     <View style={styles.panel}>{profile && <WeightChart points={visible} startingWeight={profile.starting_weight_kg} targetWeight={profile.target_weight_kg} />}</View>
