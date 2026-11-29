@@ -62,6 +62,11 @@ const migrations = [
      step_goal INTEGER NOT NULL,
      completed_at TEXT NOT NULL
    );`,
+  `CREATE TABLE workout_group_logs (
+     local_date TEXT NOT NULL CHECK(strftime('%w', local_date) BETWEEN '1' AND '6' AND strftime('%w', local_date) IS NOT NULL),
+     muscle_group TEXT NOT NULL CHECK(muscle_group IN ('Chest','Tricep','Bicep','Back','Shoulder','Legs','Abs','Arms')),
+     PRIMARY KEY(local_date, muscle_group)
+   );`,
 ];
 
 export async function openDatabase() {

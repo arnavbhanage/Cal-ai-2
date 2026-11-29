@@ -2,10 +2,10 @@ import { useCallback, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ChevronRight, Settings2 } from 'lucide-react-native';
-import { localDay } from '../../core/localDay';
 import { recordWeight } from '../../db/activity';
 import { loadDashboard, setDailyStepGoal } from '../../db/dashboard';
-import { weightSummary, weeklyWorkoutSummary } from '../../features/dashboard/summary';
+import { weightSummary } from '../../features/dashboard/summary';
+import { groupsLeft, weeklyGroups, workoutDaysLogged, workoutGroups, workoutWeek } from '../../features/workout/groups';
 import { useProfile } from '../../features/profile/ProfileContext';
 import { ActionButton } from '../../ui/FormField';
 import { EntrySheet } from '../../ui/EntrySheet';
@@ -24,7 +24,6 @@ export default function DashboardScreen() {
   const { profile, refresh: refreshProfile } = useProfile();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [date, setDate] = useState('');
-  const [weekStart, setWeekStart] = useState('');
   const [error, setError] = useState('');
   const [weightSheet, setWeightSheet] = useState(false);
   const [stepsSheet, setStepsSheet] = useState(false);
@@ -34,11 +33,8 @@ export default function DashboardScreen() {
 
   const refresh = useCallback(async () => {
     try {
-      const now = new Date();
-      const today = localDay(now).date;
-      const monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-      const start = localDay(monday).date;
-      setDate(today); setWeekStart(start);
+      const { today, start } = workoutWeek(new Date());
+      setDate(today);
       setSnapshot(await loadDashboard(today, start));
       setError('');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not load dashboard'); }
@@ -68,7 +64,10 @@ export default function DashboardScreen() {
   const goal = snapshot?.calorieGoal ?? profile?.calorie_target ?? null;
   const stepGoal = snapshot?.stepGoal ?? profile?.step_goal ?? null;
   const weight = snapshot && profile ? weightSummary(snapshot.weights, date, profile.starting_weight_kg) : null;
-  const workouts = snapshot && date && weekStart ? weeklyWorkoutSummary(snapshot.workoutDays, date, weekStart, snapshot.completedWorkouts) : null;
+  const workoutLog = snapshot?.workoutLog ?? [];
+  const todayGroups = new Set(workoutLog.filter(entry => entry.local_date === date).map(entry => entry.muscle_group));
+  const todayWorkout = workoutGroups.filter(group => todayGroups.has(group)).join(', ');
+  const workoutRestDay = date && new Date(`${date}T12:00:00`).getDay() === 0;
   const remainingCalories = goal !== null && nutrition?.calories !== null && nutrition?.calories !== undefined ? goal - nutrition.calories : null;
   const remainingSteps = stepGoal !== null && snapshot?.steps ? Math.max(0, stepGoal - snapshot.steps.steps) : null;
 
@@ -96,11 +95,11 @@ export default function DashboardScreen() {
       </View>
       <View style={styles.grid}>
         <View style={styles.gridItem}><MetricCard label="Protein" value={nutrition?.protein === null ? 'Unknown' : `${number(nutrition?.protein ?? 0)} g`} detail={nutrition?.unknown_protein ? `${nutrition.unknown_protein} entries missing protein` : snapshot.proteinGoal === null ? 'No target set' : `Target ${number(snapshot.proteinGoal)} g`} current={nutrition?.protein ?? undefined} goal={snapshot.proteinGoal ?? undefined} onPress={() => router.push('/(tabs)/food')} /></View>
-        <View style={styles.gridItem}><MetricCard label="Workout" value={workouts?.today?.template_name ?? (workouts?.today?.status === 'rest' ? 'Rest day' : 'No plan today')} detail={workouts?.today?.completed ? 'Completed' : workouts?.today?.status === 'skipped' ? 'Skipped' : workouts?.today?.status === 'rescheduled' ? 'Rescheduled' : 'Tap for your plan'} onPress={() => router.push('/(tabs)/workout')} /></View>
+        <View style={styles.gridItem}><MetricCard label="Workout" value={workoutRestDay ? 'Rest day' : todayWorkout || 'No workout logged'} detail={workoutRestDay ? 'Sunday' : 'Today'} onPress={() => router.push('/(tabs)/workout')} /></View>
       </View>
       <View style={styles.section}>
         <Text style={styles.heading}>This week</Text>
-        <MetricCard label="Workout consistency" value={`${workouts?.completed ?? 0} completed`} detail={`${workouts?.missed ?? 0} missed · ${workouts?.skipped ?? 0} skipped · ${workouts?.adherence === null ? 'No past scheduled days' : `${Math.round(workouts!.adherence * 100)}% adherence`} · ${workouts?.streak ?? 0} streak`} onPress={() => router.push('/workout-insights')} />
+        <MetricCard label="Workout groups" value={`${weeklyGroups.length - groupsLeft(workoutLog).length} of ${weeklyGroups.length} covered`} detail={snapshot.workoutGoal === null ? undefined : `${workoutDaysLogged(workoutLog)} of ${snapshot.workoutGoal} workout days`} onPress={() => router.push('/(tabs)/workout')} />
         <ActionButton label="View weekly report" variant="secondary" onPress={() => router.push('/weekly-report')} />
       </View>
       <Text style={styles.muted}>Estimated maintenance: {profile.maintenance_calories === null ? 'Not available' : `${number(profile.maintenance_calories)} kcal/day`}</Text>
@@ -109,7 +108,7 @@ export default function DashboardScreen() {
           <View style={styles.gridItem}><ActionButton label="Add food" onPress={() => router.push('/(tabs)/food?entry=manual')} /></View>
           <View style={styles.gridItem}><ActionButton label="Scan food" variant="secondary" onPress={() => router.push('/scan')} /></View>
           <View style={styles.gridItem}><ActionButton label="Log weight" variant="secondary" onPress={() => { setError(''); setWeightInput(weight?.current?.toString() ?? ''); setWeightSheet(true); }} /></View>
-          <View style={styles.gridItem}><ActionButton label="Start workout" variant="secondary" onPress={() => router.push('/(tabs)/workout')} /></View>
+          <View style={styles.gridItem}><ActionButton label="Log workout" variant="secondary" onPress={() => router.push('/(tabs)/workout')} /></View>
         </View>
         <ActionButton label="Edit step goal" variant="ghost" onPress={() => { setError(''); setStepsInput(stepGoal?.toString() ?? ''); setStepsSheet(true); }} />
       </View>

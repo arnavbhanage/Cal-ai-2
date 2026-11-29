@@ -15,12 +15,15 @@ export default function RootLayout() {
 function ProfileRoutes() {
   const { theme } = useTheme();
   const { status, error, refresh } = useProfile();
-  return <>
-    <Stack screenOptions={{ headerStyle: { backgroundColor: theme.colors.background }, headerTintColor: theme.colors.text, contentStyle: { backgroundColor: theme.colors.background } }}>
-      <Stack.Protected guard={status !== 'ready'} redirectTo="/(tabs)">
+  if (status === 'loading' || status === 'error') return <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.colors.background, alignItems: 'center', justifyContent: 'center', padding: theme.spacing.lg }}>
+      {status === 'loading' ? <ActivityIndicator color={theme.colors.accent} /> : <Text onPress={() => { void refresh(); }} style={{ color: theme.colors.text, textAlign: 'center' }}>{error ?? 'Could not load profile'} · Tap to retry</Text>}
+    </View>;
+  return (
+    <Stack key={status} screenOptions={{ headerStyle: { backgroundColor: theme.colors.background }, headerTintColor: theme.colors.text, contentStyle: { backgroundColor: theme.colors.background } }}>
+      <Stack.Protected guard={status !== 'ready'}>
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
       </Stack.Protected>
-      <Stack.Protected guard={status === 'ready'} redirectTo="/onboarding">
+      <Stack.Protected guard={status === 'ready'}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="activity" options={{ title: 'Activity' }} />
@@ -33,8 +36,5 @@ function ProfileRoutes() {
         <Stack.Screen name="barcode" options={{ title: 'Barcode' }} />
       </Stack.Protected>
       </Stack>
-    {status === 'loading' || status === 'error' ? <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: theme.colors.background, alignItems: 'center', justifyContent: 'center', padding: theme.spacing.lg }}>
-      {status === 'loading' ? <ActivityIndicator color={theme.colors.accent} /> : <Text onPress={() => { void refresh(); }} style={{ color: theme.colors.text, textAlign: 'center' }}>{error ?? 'Could not load profile'} · Tap to retry</Text>}
-    </View> : null}
-  </>;
+  );
 }

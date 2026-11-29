@@ -8,6 +8,7 @@ import { estimateCalories, type ActivityLevel, type FormulaSex, type Objective }
 import { useProfile } from '../features/profile/ProfileContext';
 import { saveOnboarding } from '../db/profile';
 import { requestStepAccess } from '../features/activity/healthConnect';
+import { RestoreBackupButton } from '../features/backup/RestoreBackupButton';
 
 const steps = ['Welcome', 'Your body', 'Activity', 'Objective', 'Calories', 'Step goal', 'Health Connect', 'Review'];
 const activities: { value: ActivityLevel; label: string; hint: string }[] = [
@@ -136,6 +137,7 @@ export default function OnboardingScreen() {
       {step > 0 && <View style={styles.half}><ActionButton label="Back" variant="secondary" onPress={() => { setError(''); setStep(value => value - 1); }} /></View>}
       <View style={styles.half}><ActionButton label={step === steps.length - 1 ? 'Finish setup' : step === 6 ? 'Continue or skip' : 'Continue'} onPress={step === steps.length - 1 ? () => { void finish(); } : next} busy={busy} /></View>
     </View>
+    {step === 0 && <RestoreBackupButton />}
   </ScrollView>;
 }
 

@@ -15,6 +15,9 @@ export async function getPreference(key: string) {
 }
 
 export async function setGoal(kind: GoalKind, amount: number, effectiveDate: string) {
+  if (kind === 'workouts' && (!Number.isInteger(amount) || amount < 1 || amount > 6)) {
+    throw new Error('Enter a whole number from 1 to 6 workout days');
+  }
   if (!Number.isFinite(amount) || amount < 0 || !/^\d{4}-\d{2}-\d{2}$/.test(effectiveDate)) throw new Error('Invalid goal');
   const db = await openDatabase();
   await db.runAsync('INSERT INTO goals(kind,amount,effective_date) VALUES(?,?,?) ON CONFLICT(kind,effective_date) DO UPDATE SET amount=excluded.amount', kind, amount, effectiveDate);

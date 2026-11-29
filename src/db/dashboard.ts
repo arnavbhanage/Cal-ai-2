@@ -2,14 +2,14 @@ import { openDatabase } from './database';
 import { localDay } from '../core/localDay';
 import { getGoal } from './goals';
 import { listStepDays } from './activity';
-import { listWorkoutDays } from './workoutAnalytics';
+import { listWorkoutGroups } from './workoutGroups';
 
 export type WeightPoint = { local_date: string; kilograms: number };
 export type NutritionToday = { calories: number | null; protein: number | null; carbs: number | null; fat: number | null; meal_count: number; unknown_protein: number; unknown_carbs: number; unknown_fat: number };
 
 export async function loadDashboard(today: string, weekStart: string) {
   const db = await openDatabase();
-  const [nutrition, weights, steps, workoutDays, completedWorkouts, calorieGoal, proteinGoal, stepGoal] = await Promise.all([
+  const [nutrition, weights, steps, workoutLog, calorieGoal, proteinGoal, stepGoal, workoutGoal] = await Promise.all([
     db.getFirstAsync<NutritionToday>(
       `SELECT SUM(calories) AS calories,SUM(protein) AS protein,SUM(carbs) AS carbs,SUM(fat) AS fat,
        COUNT(*) AS meal_count,SUM(CASE WHEN protein IS NULL THEN 1 ELSE 0 END) AS unknown_protein,
@@ -18,14 +18,15 @@ export async function loadDashboard(today: string, weekStart: string) {
     ),
     db.getAllAsync<WeightPoint>('SELECT local_date,kilograms FROM weight_entries ORDER BY local_date'),
     listStepDays(today, today),
-    listWorkoutDays('0000-01-01', today),
-    db.getFirstAsync<{ count: number }>("SELECT COUNT(*) AS count FROM workout_sessions WHERE finished_at IS NOT NULL AND date(finished_at,'localtime') BETWEEN ? AND ?", weekStart, today),
+    listWorkoutGroups(weekStart, today),
     getGoal('calories', today), getGoal('protein', today), getGoal('steps', today),
+    getGoal('workouts', today),
   ]);
   return {
     nutrition: nutrition ?? { calories: null, protein: null, carbs: null, fat: null, meal_count: 0, unknown_protein: 0, unknown_carbs: 0, unknown_fat: 0 },
-    weights, steps: steps[0] ?? null, workoutDays, completedWorkouts: completedWorkouts?.count ?? 0,
+    weights, steps: steps[0] ?? null, workoutLog,
     calorieGoal: calorieGoal?.amount ?? null, proteinGoal: proteinGoal?.amount ?? null, stepGoal: stepGoal?.amount ?? null,
+    workoutGoal: workoutGoal?.amount ?? null,
   };
 }
 

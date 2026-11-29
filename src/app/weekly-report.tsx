@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { localDay } from '../core/localDay';
 import { loadWeeklyReport } from '../db/weeklyReport';
 import { weeklySummary } from '../features/activity/weeklySummary';
+import { groupsLeft, weeklyGroups, workoutWeek } from '../features/workout/groups';
 import { MetricCard } from '../ui/MetricCard';
 import type { AppTheme } from '../ui/theme';
 import { useThemedStyles } from '../ui/ThemeProvider';
@@ -14,6 +15,7 @@ export default function WeeklyReport() {
   const { styles } = useThemedStyles(makeStyles);
   const [report, setReport] = useState<Report | null>(null);
   const [range, setRange] = useState('');
+  const [training, setTraining] = useState<{ covered: number; remaining: readonly string[]; showSummary: boolean } | null>(null);
   const [error, setError] = useState('');
   const refresh = useCallback(async () => {
     try {
@@ -23,6 +25,8 @@ export default function WeeklyReport() {
       const start = localDay(monday).date;
       const data = await loadWeeklyReport(start, end);
       setReport(weeklySummary(data, start, end, end));
+      const remaining = groupsLeft(data.workoutLog);
+      setTraining({ covered: weeklyGroups.length - remaining.length, remaining, showSummary: workoutWeek(now).showSummary });
       setRange(`${start} to ${end}`); setError('');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not load weekly report'); }
   }, []);
@@ -43,14 +47,11 @@ export default function WeeklyReport() {
         <View style={styles.half}><MetricCard label="Step goal days" value={`${report.achievedSteps}/${report.eligibleSteps}`} detail="Observed days with a goal" /></View>
       </View>
       <Text style={styles.heading}>Training</Text>
-      <View style={styles.grid}>
-        <View style={styles.half}><MetricCard label="Workouts" value={String(report.workoutsCompleted)} detail="Completed sessions" /></View>
-        <View style={styles.half}><MetricCard label="Adherence" value={report.adherence.rate === null ? 'No plan data' : `${Math.round(report.adherence.rate * 100)}%`} detail={`${report.adherence.missed} missed · ${report.adherence.skipped} skipped`} /></View>
-      </View>
+      {training && <MetricCard label="Workout groups" value={`${training.covered} of ${weeklyGroups.length} covered`} detail={training.showSummary && training.remaining.length ? `Left this week: ${training.remaining.join(', ')}` : undefined} />}
       <Text style={styles.heading}>Weight & records</Text>
       <View style={styles.grid}>
         <View style={styles.half}><MetricCard label="Latest weight" value={report.latestWeight === null ? 'No entry this week' : `${report.latestWeight.toFixed(1)} kg`} detail={report.weightChange === null ? 'No earlier comparison' : `${report.weightChange > 0 ? '+' : ''}${report.weightChange.toFixed(1)} kg since prior entry`} /></View>
-        <View style={styles.half}><MetricCard label="New records" value={String(report.records.length)} detail="Weight or set volume bests" /></View>
+        {report.records.length > 0 && <View style={styles.half}><MetricCard label="New records" value={String(report.records.length)} detail="Weight or set volume bests" /></View>}
       </View>
       {report.records.slice(-5).map((record, index) => <Text key={index} style={styles.muted}>{record.date} · {record.kind} · {record.value}</Text>)}
       <Text style={styles.muted}>Averages use days with records. Missing days are not treated as zero. A week without an earlier weight entry has no weight comparison.</Text>

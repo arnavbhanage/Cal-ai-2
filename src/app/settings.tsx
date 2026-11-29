@@ -1,11 +1,13 @@
 import { useCallback, useState } from 'react';
-import { useFocusEffect, Link } from 'expo-router';
+import { useFocusEffect, useRouter, Link } from 'expo-router';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ChoiceChip } from '../ui/ChoiceChip';
 import { ActionButton, FormField } from '../ui/FormField';
 import type { AppTheme } from '../ui/theme';
 import { useTheme, useThemedStyles } from '../ui/ThemeProvider';
 import { useProfile } from '../features/profile/ProfileContext';
+import { saveBackup } from '../features/backup/saveBackup';
+import { RestoreBackupButton } from '../features/backup/RestoreBackupButton';
 import { getCurrentWeight, resetProfile, updateProfile } from '../db/profile';
 import { getGoal, setGoal } from '../db/goals';
 import { localDay } from '../core/localDay';
@@ -13,6 +15,7 @@ import type { ActivityLevel, FormulaSex, Objective } from '../features/profile/c
 import appConfig from '../../app.json';
 
 export default function SettingsScreen() {
+  const router = useRouter();
   const { styles } = useThemedStyles(makeStyles);
   const { mode, setMode } = useTheme();
   const { profile, refresh } = useProfile();
@@ -33,6 +36,8 @@ export default function SettingsScreen() {
   const [fatGoal, setFatGoal] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [backupMessage, setBackupMessage] = useState('');
   useFocusEffect(useCallback(() => { void getCurrentWeight().then(value => { if (value !== null) setWeight(String(value)); }); }, []));
   useFocusEffect(useCallback(() => {
     const date = localDay(new Date()).date;
@@ -69,6 +74,20 @@ export default function SettingsScreen() {
       { text: 'Reset profile', style: 'destructive', onPress: () => { void resetProfile().then(refresh).catch(cause => setMessage(cause instanceof Error ? cause.message : 'Could not reset profile')); } },
     ]);
   }
+
+  async function exportData() {
+    if (exporting) return;
+    setExporting(true);
+    setBackupMessage('');
+    try {
+      if (await saveBackup()) setBackupMessage('Backup saved');
+    } catch (cause) {
+      setBackupMessage(cause instanceof Error ? cause.message : 'Could not save backup');
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
     <Text accessibilityRole="header" style={styles.title}>Your profile</Text>
     <Text style={styles.muted}>Changes to calorie and step goals begin today; earlier dated goals remain in history.</Text>
@@ -95,8 +114,15 @@ export default function SettingsScreen() {
     <FormField label="Carb target" value={carbGoal} onChangeText={setCarbGoal} keyboardType="numeric" suffix="g" />
     <FormField label="Fat target" value={fatGoal} onChangeText={setFatGoal} keyboardType="numeric" suffix="g" />
     <ActionButton label="Save profile" onPress={() => { void save(); }} busy={busy} />
-    <View style={styles.section}><Text style={styles.heading}>Connections & training</Text><Link href="/activity" style={styles.link}>Health Connect permissions and steps</Link><Link href="/scan" style={styles.link}>Gemini key and food scanner</Link><Link href="/(tabs)/workout" style={styles.link}>Workout schedule</Link></View>
+    <View style={styles.section}><Text style={styles.heading}>Connections & training</Text><Link href="/activity" style={styles.link}>Health Connect permissions and steps</Link><Link href="/scan" style={styles.link}>Gemini key and food scanner</Link><Link href="/(tabs)/workout" style={styles.link}>Workout log</Link></View>
     <View style={styles.section}><Text style={styles.heading}>Privacy</Text><Text style={styles.muted}>Your profile, meals, workouts, weight, and cached steps are stored on this device. Food photos are sent to Gemini only when you choose Analyze. Barcode lookup contacts Open Food Facts. You can revoke step access in Health Connect settings.</Text></View>
+    <View style={styles.section}>
+      <Text style={styles.heading}>Data backup</Text>
+      <Text style={styles.muted}>Save a JSON copy of your fitness data to a folder you choose. The file contains personal information.</Text>
+      <ActionButton label="Export JSON backup" variant="secondary" onPress={() => { void exportData(); }} busy={exporting} />
+      {!!backupMessage && <Text accessibilityRole="alert" style={styles.message}>{backupMessage}</Text>}
+      <RestoreBackupButton disabled={busy || exporting} onRestored={() => router.dismissTo('/')} />
+    </View>
     <Text style={styles.muted}>Fitness Tracker · version {appConfig.expo.version}</Text>
     <ActionButton label="Restart onboarding" variant="secondary" onPress={confirmReset} />
     {!!message && <Text accessibilityRole="alert" style={styles.message}>{message}</Text>}

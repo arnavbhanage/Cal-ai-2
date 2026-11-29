@@ -3,7 +3,7 @@ import { StatusBar } from 'react-native';
 import { getPreference, setPreference } from '../db/goals';
 import { getTheme, type AppTheme, type ThemeMode } from './theme';
 
-type ThemeState = { mode: ThemeMode; theme: AppTheme; setMode: (mode: ThemeMode) => Promise<void> };
+type ThemeState = { mode: ThemeMode; theme: AppTheme; setMode: (mode: ThemeMode) => Promise<void>; reloadMode: () => Promise<void> };
 const ThemeContext = createContext<ThemeState | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -19,8 +19,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     await setPreference('theme_mode', next);
     updateMode(next);
   }, []);
+  const reloadMode = useCallback(async () => {
+    const saved = await getPreference('theme_mode');
+    updateMode(saved === 'light' ? 'light' : 'dark');
+  }, []);
   const theme = useMemo(() => getTheme(mode), [mode]);
-  return <ThemeContext.Provider value={{ mode, theme, setMode }}>
+  return <ThemeContext.Provider value={{ mode, theme, setMode, reloadMode }}>
     <StatusBar barStyle={mode === 'dark' ? 'light-content' : 'dark-content'} />
     {children}
   </ThemeContext.Provider>;
